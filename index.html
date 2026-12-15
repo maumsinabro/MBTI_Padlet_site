@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBTI 조별 라이브 보드</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
+  body { margin: 0; background: #f1f5f9; color: #1e293b; }
+
+  /* 선생님용 상단 바 */
+  header {
+    background: #0f172a; color: #fff; padding: 14px 20px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 20;
+  }
+  header h1 { margin: 0; font-size: 18px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    padding: 7px 12px; border: none; border-radius: 6px; font-size: 13px;
+    font-weight: bold; cursor: pointer;
+  }
+  .btn-qr { background: #38bdf8; color: #0f172a; }
+  .btn-refresh { background: #334155; color: #fff; }
+  .btn-danger { background: #ef4444; color: #fff; }
+
+  /* 필터 바(활성 조 선택 + 단일 포커스 + MBTI 지표) */
+  .filter-bar {
+    background: #fff; padding: 10px 20px; border-bottom: 1px solid #e2e8f0;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center;
+  }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .group-label { font-size: 13px; font-weight: bold; color: #334155; margin-right: 2px; }
+  .active-check {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+    background: #f8fafc; font-size: 13px; font-weight: bold; cursor: pointer; user-select: none;
+  }
+  .active-check input { cursor: pointer; margin: 0; }
+  .filter-btn {
+    padding: 5px 11px; border: 1px solid #cbd5e1; background: #f8fafc;
+    border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer;
+  }
+  .filter-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .trait-btn {
+    padding: 5px 9px; border: 1px solid #cbd5e1; background: #fff;
+    border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer;
+  }
+  .trait-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+  /* 칼럼형 패들렛 보드 */
+  .board {
+    display: flex; gap: 16px; padding: 20px; overflow-x: auto;
+    align-items: flex-start; min-height: calc(100vh - 135px);
+  }
+  .column {
+    border-radius: 12px; min-width: 280px; flex: 1; padding: 12px;
+    display: flex; flex-direction: column; gap: 10px; border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .column.single-focus { max-width: 760px; margin: 0 auto; }
+
+  /* 조별 칼럼 테마 */
+  .col-A조 { background: #eff6ff; }
+  .col-A조 .col-header { background: #dbeafe; color: #1e3a8a; }
+  .col-A조 .card { border-left-color: #2563eb; }
+
+  .col-B조 { background: #ecfdf5; }
+  .col-B조 .col-header { background: #d1fae5; color: #065f46; }
+  .col-B조 .card { border-left-color: #059669; }
+
+  .col-C조 { background: #fffbeb; }
+  .col-C조 .col-header { background: #fef3c7; color: #92400e; }
+  .col-C조 .card { border-left-color: #d97706; }
+
+  .col-D조 { background: #fdf2f8; }
+  .col-D조 .col-header { background: #fce7f3; color: #9d174d; }
+  .col-D조 .card { border-left-color: #db2777; }
+
+  .col-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; border-radius: 8px; font-weight: bold; font-size: 16px;
+  }
+  .col-count {
+    background: rgba(255,255,255,0.85); padding: 2px 8px; border-radius: 12px;
+    font-size: 12px; color: #334155;
+  }
+  .card-list { min-height: 120px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* 카드 디자인 */
+  .card {
+    background: #fff; border-radius: 10px; padding: 14px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.06); cursor: grab;
+    border-left: 5px solid #2563eb; transition: transform 0.1s;
+  }
+  .card:active { cursor: grabbing; opacity: 0.7; }
+  .card-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+  }
+
+  /* MBTI 개별 지표별 배지 색상 */
+  .mbti-badge {
+    font-weight: bold; padding: 3px 10px; border-radius: 6px; font-size: 13px;
+  }
+  .badge-E { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+  .badge-I { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+  .badge-S { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .badge-N { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+  .badge-T { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+  .badge-F { background: #fce7f3; color: #9d174d; border: 1px solid #fbcfe8; }
+  .badge-J { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+  .badge-P { background: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+  .badge-etc { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
+  .card-title { font-weight: bold; font-size: 15px; margin-bottom: 6px; color: #0f172a; }
+  .card-body { font-size: 14px; line-height: 1.55; white-space: pre-wrap; color: #334155; }
+  .card-foot {
+    margin-top: 10px; padding-top: 6px; border-top: 1px solid #f1f5f9;
+    display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8;
+  }
+  .del-btn { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 11px; }
+
+  /* 학생용 단일 등록 화면 (?mode=student) */
+  .student-wrap {
+    max-width: 500px; margin: 24px auto; padding: 24px; background: #fff;
+    border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  }
+  .student-wrap h2 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
+  .student-wrap p.sub { margin: 0 0 20px; font-size: 14px; color: #64748b; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #334155; }
+  .field select, .field input, .field textarea {
+    width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px;
+  }
+  .field textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
+  .char-counter {
+    text-align: right; font-size: 12px; color: #64748b; margin-top: 5px; font-weight: bold;
+  }
+  .char-counter.warn { color: #d97706; }
+  .char-counter.limit { color: #dc2626; }
+  .btn-submit {
+    width: 100%; padding: 14px; background: #2563eb; color: #fff; border: none;
+    border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
+  }
+  .btn-submit:disabled { background: #94a3b8; }
+  .done-box { display: none; text-align: center; padding: 30px 10px; }
+  .done-box h3 { color: #16a34a; font-size: 22px; margin-bottom: 8px; }
+
+  /* QR 팝업 모달 */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    justify-content: center; align-items: center; z-index: 50;
+  }
+  .modal-card {
+    background: #fff; padding: 28px; border-radius: 16px; text-align: center; max-width: 360px;
+  }
+  .modal-card img { width: 240px; height: 240px; margin: 12px 0; }
+</style>
+</head>
+<body>
+
+<script>
+  // ▼ 여기에 구글 시트 Apps Script 웹 앱 URL(/exec)을 붙여넣으세요 ▼
+  const APPS_SCRIPT_URL = '여기에_APPS_SCRIPT_웹앱_URL을_입력하세요';
+
+  const ALL_GROUPS = ['A조', 'B조', 'C조', 'D조'];
+  const MBTI_TRAITS = ['E', 'I', 'S', 'N', 'T', 'F', 'J', 'P'];
+  const MAX_CONTENT_LENGTH = 1000;
+  const STORAGE_KEY_GROUPS = 'mbti_gh_selected_groups_v1';
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const IS_STUDENT_MODE = urlParams.get('mode') === 'student';
+
+  function loadSavedGroups() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_GROUPS));
+      if (Array.isArray(saved) && saved.length > 0) {
+        return saved.filter(g => ALL_GROUPS.includes(g));
+      }
+    } catch (e) {}
+    return [...ALL_GROUPS];
+  }
+
+  function getTraitBadgeClass(trait) {
+    const t = String(trait || '').trim().toUpperCase();
+    const map = {
+      E: 'badge-E', I: 'badge-I',
+      S: 'badge-S', N: 'badge-N',
+      T: 'badge-T', F: 'badge-F',
+      J: 'badge-J', P: 'badge-P'
+    };
+    return map[t] || 'badge-etc';
+  }
+
+  async function apiRequest(paramsObj) {
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('http') !== 0) {
+      throw new Error('APPS_SCRIPT_URL이 아직 설정되지 않았습니다.');
+    }
+    const qs = new URLSearchParams(paramsObj).toString();
+    const res = await fetch(`${APPS_SCRIPT_URL}?${qs}`, { method: 'GET' });
+    if (!res.ok) throw new Error('네트워크 응답 오류');
+    return await res.json();
+  }
+</script>
+
+<!-- ================= 선생님 전체 보드 화면 (기본 메인) ================= -->
+<div id="teacherView" style="display:none;">
+  <header>
+    <h1>📋 MBTI 조별 라이브 보드 (선생님 화면)</h1>
+    <div class="toolbar">
+      <span id="syncStatus" style="font-size:12px; color:#94a3b8;">동기화됨</span>
+      <button class="btn btn-qr" onclick="openQrModal()">📱 학생 QR코드 띄우기</button>
+      <button class="btn btn-refresh" onclick="loadCards()">🔄 새로고침</button>
+      <button class="btn btn-danger" onclick="clearBoard()">🗑️ 전체 초기화</button>
+    </div>
+  </header>
+
+  <div class="filter-bar">
+    <div class="filter-group" id="groupSelectorBar"></div>
+    <div class="filter-group" id="focusFilterBar"></div>
+    <div class="filter-group" id="traitFilterBar"></div>
+  </div>
+  <div class="board" id="board"></div>
+</div>
+
+<!-- ================= 학생 등록 화면 (?mode=student) ================= -->
+<div id="studentView" class="student-wrap" style="display:none;">
+  <div id="formArea">
+    <h2>🧩 MBTI 조별 활동 등록</h2>
+    <p class="sub">조와 내 MBTI 지표(E, I, S, N, T, F, J, P)를 선택한 뒤 주제와 내용을 작성해주세요.</p>
+
+    <div class="field">
+      <label>조 선택</label>
+      <select id="sGroup"></select>
+    </div>
+    <div class="field">
+      <label>내 MBTI 유형</label>
+      <select id="sMbti"></select>
+    </div>
+    <div class="field">
+      <label>주제</label>
+      <input type="text" id="sTitle" placeholder="예: 우리 조 소통 방식">
+    </div>
+    <div class="field">
+      <label>상세 내용 (최대 1,000자)</label>
+      <textarea id="sContent" maxlength="1000" oninput="updateCharCounter()"
+        placeholder="토의한 내용이나 생각을 최대 1,000자까지 자유롭게 작성해주세요."></textarea>
+      <div class="char-counter" id="charCounter">0 / 1,000자</div>
+    </div>
+    <button class="btn-submit" id="submitBtn" onclick="submitStudentCard()">제출하기</button>
+  </div>
+
+  <div id="doneArea" class="done-box">
+    <h3>✅ 등록이 완료되었습니다!</h3>
+    <p style="color:#475569; margin-bottom:20px;">선생님 화면에 카드가 반영되었습니다.</p>
+    <button class="btn-submit" style="background:#334155;" onclick="resetStudentForm()">하나 더 작성하기</button>
+  </div>
+</div>
+
+<!-- QR코드 모달 -->
+<div class="modal" id="qrModal" onclick="this.style.display='none'">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <h3 style="margin:0;">📱 학생 등록용 QR코드</h3>
+    <p style="font-size:13px; color:#64748b; margin:6px 0 0;">스마트폰 카메라로 스캔해 등록하세요</p>
+    <img id="qrImg" alt="학생 접속 QR코드">
+    <div style="font-size:11px; color:#64748b; word-break:break-all; margin-bottom:14px;" id="qrUrlText"></div>
+    <button class="btn btn-refresh" style="width:100%; padding:10px;" onclick="document.getElementById('qrModal').style.display='none'">닫기</button>
+  </div>
+</div>
+
+<script>
+  let allCards = [];
+  let activeGroups = loadSavedGroups();
+  let focusGroup = 'ALL';
+  let currentTraitFilter = 'ALL';
+  let draggedCardId = null;
+
+  window.onload = function() {
+    if (IS_STUDENT_MODE) {
+      document.getElementById('studentView').style.display = 'block';
+      initStudentSelects();
+      updateCharCounter();
+    } else {
+      document.getElementById('teacherView').style.display = 'block';
+      renderAllBars();
+      loadCards();
+      setInterval(() => { if (!draggedCardId) loadCards(true); }, 7000);
+    }
+  };
+
+  /* --- 선생님 로직 --- */
+  function renderAllBars() {
+    renderGroupSelectorBar();
+    renderFocusFilterBar();
+    renderTraitFilterBar();
+  }
+
+  function renderGroupSelectorBar() {
+    const bar = document.getElementById('groupSelectorBar');
+    let html = `<span class="group-label">사용 조 선택:</span>`;
+    ALL_GROUPS.forEach(g => {
+      const checked = activeGroups.includes(g) ? 'checked' : '';
+      html += `
+        <label class="active-check">
+          <input type="checkbox" ${checked} onchange="toggleActiveGroup('${g}', this.checked)"> ${g}
+        </label>
+      `;
+    });
+    bar.innerHTML = html;
+  }
+
+  function toggleActiveGroup(group, isChecked) {
+    if (isChecked) {
+      if (!activeGroups.includes(group)) {
+        activeGroups = ALL_GROUPS.filter(g => activeGroups.includes(g) || g === group);
+      }
+    } else {
+      if (activeGroups.length === 1) {
+        alert('최소 1개 이상의 조를 선택해야 합니다.');
+        renderGroupSelectorBar();
+        return;
+      }
+      activeGroups = activeGroups.filter(g => g !== group);
+      if (focusGroup === group) focusGroup = 'ALL';
+    }
+    localStorage.setItem(STORAGE_KEY_GROUPS, JSON.stringify(activeGroups));
+    renderFocusFilterBar();
+    renderBoard();
+  }
+
+  function renderFocusFilterBar() {
+    const bar = document.getElementById('focusFilterBar');
+    let html = `<button class="filter-btn ${focusGroup==='ALL'?'active':''}" onclick="setFocusGroup('ALL')">선택 조 전체(${activeGroups.length})</button>`;
+    activeGroups.forEach(g => {
+      html += `<button class="filter-btn ${focusGroup===g?'active':''}" onclick="setFocusGroup('${g}')">${g}만 크게</button>`;
+    });
+    bar.innerHTML = html;
+  }
+
+  function renderTraitFilterBar() {
+    const bar = document.getElementById('traitFilterBar');
+    let html = `<button class="trait-btn ${currentTraitFilter==='ALL'?'active':''}" onclick="setTraitFilter('ALL')">전체 지표</button>`;
+    MBTI_TRAITS.forEach(t => {
+      html += `<button class="trait-btn ${currentTraitFilter===t?'active':''}" onclick="setTraitFilter('${t}')">${t}</button>`;
+    });
+    bar.innerHTML = html;
+  }
+
+  function setFocusGroup(f) {
+    focusGroup = f;
+    renderFocusFilterBar();
+    renderBoard();
+  }
+
+  function setTraitFilter(t) {
+    currentTraitFilter = t;
+    renderTraitFilterBar();
+    renderBoard();
+  }
+
+  async function loadCards(silent = false) {
+    const statusEl = document.getElementById('syncStatus');
+    if (!silent) statusEl.innerText = '불러오는 중...';
+    try {
+      const res = await apiRequest({ action: 'get' });
+      if (res.success) {
+        allCards = res.cards || [];
+        renderBoard();
+        statusEl.innerText = '실시간 연결됨';
+      } else {
+        statusEl.innerText = '불러오기 오류';
+      }
+    } catch (err) {
+      statusEl.innerText = '연결 확인 필요';
+      if (!silent) alert(err.message);
+    }
+  }
+
+  function renderBoard() {
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    const targetGroups = focusGroup === 'ALL' ? activeGroups : [focusGroup];
+
+    targetGroups.forEach(group => {
+      const groupCards = allCards.filter(c => {
+        const matchGroup = c.group === group;
+        const matchTrait = currentTraitFilter === 'ALL' || String(c.mbti).toUpperCase() === currentTraitFilter;
+        return matchGroup && matchTrait;
+      });
+
+      const col = document.createElement('div');
+      col.className = `column col-${group}` + (focusGroup !== 'ALL' ? ' single-focus' : '');
+      col.dataset.group = group;
+
+      col.innerHTML = `
+        <div class="col-header">
+          <span>${group}</span>
+          <span class="col-count">${groupCards.length}개</span>
+        </div>
+        <div class="card-list" data-group="${group}"
+             ondragover="onDragOver(event)" ondrop="onDrop(event, '${group}')"></div>
+      `;
+
+      const listEl = col.querySelector('.card-list');
+      groupCards.forEach(card => {
+        const badgeClass = getTraitBadgeClass(card.mbti);
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.draggable = true;
+        el.dataset.id = card.id;
+        el.ondragstart = () => { draggedCardId = card.id; };
+        el.ondragend = () => { draggedCardId = null; };
+        el.innerHTML = `
+          <div class="card-top">
+            <span class="mbti-badge ${badgeClass}">${escapeHtml(card.mbti)}</span>
+          </div>
+          <div class="card-title">${escapeHtml(card.title)}</div>
+          <div class="card-body">${escapeHtml(card.content)}</div>
+          <div class="card-foot">
+            <span>${escapeHtml(card.time)}</span>
+            <button class="del-btn" onclick="removeCard('${escapeHtml(card.id)}')">삭제</button>
+          </div>
+        `;
+        listEl.appendChild(el);
+      });
+
+      board.appendChild(col);
+    });
+  }
+
+  function onDragOver(e) {
+    e.preventDefault();
+    const list = e.currentTarget;
+    const draggingEl = document.querySelector(`[data-id="${draggedCardId}"]`);
+    if (!draggingEl) return;
+
+    const afterEl = getDragAfterElement(list, e.clientY);
+    if (afterEl == null) {
+      list.appendChild(draggingEl);
+    } else {
+      list.insertBefore(draggingEl, afterEl);
+    }
+  }
+
+  function getDragAfterElement(container, y) {
+    const els = [...container.querySelectorAll('.card:not([style*="opacity"])')];
+    return els.reduce((closest, child) => {
+      const box = child.getBoundingClientRect();
+      const offset = y - box.top - box.height / 2;
+      if (offset < 0 && offset > closest.offset) return { offset, element: child };
+      return closest;
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+  }
+
+  async function onDrop(e, targetGroup) {
+    e.preventDefault();
+    const updates = [];
+    let orderIdx = 1;
+
+    document.querySelectorAll('.card-list').forEach(list => {
+      const grp = list.dataset.group;
+      list.querySelectorAll('.card').forEach(cardEl => {
+        const id = cardEl.dataset.id;
+        updates.push({ id, group: grp, order: orderIdx++ });
+        const target = allCards.find(c => c.id === id);
+        if (target) { target.group = grp; target.order = orderIdx; }
+      });
+    });
+
+    draggedCardId = null;
+    renderBoard();
+    document.getElementById('syncStatus').innerText = '위치 저장 중...';
+    try {
+      await apiRequest({ action: 'move', updates: JSON.stringify(updates) });
+      document.getElementById('syncStatus').innerText = '위치 저장 완료';
+    } catch (err) {
+      document.getElementById('syncStatus').innerText = '저장 실패';
+    }
+  }
+
+  async function removeCard(id) {
+    if (!confirm('이 카드를 삭제할까요?')) return;
+    allCards = allCards.filter(c => c.id !== id);
+    renderBoard();
+    await apiRequest({ action: 'delete', id });
+  }
+
+  async function clearBoard() {
+    if (!confirm('모든 카드를 삭제하고 초기화할까요?')) return;
+    allCards = [];
+    renderBoard();
+    await apiRequest({ action: 'clear' });
+  }
+
+  function openQrModal() {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const studentUrl = `${baseUrl}?mode=student`;
+    document.getElementById('qrUrlText').innerText = studentUrl;
+    document.getElementById('qrImg').src =
+      'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(studentUrl);
+    document.getElementById('qrModal').style.display = 'flex';
+  }
+
+  /* --- 학생 로직 --- */
+  function initStudentSelects() {
+    const gSel = document.getElementById('sGroup');
+    ALL_GROUPS.forEach(g => gSel.innerHTML += `<option value="${g}">${g}</option>`);
+    const mSel = document.getElementById('sMbti');
+    MBTI_TRAITS.forEach(t => mSel.innerHTML += `<option value="${t}">${t}</option>`);
+  }
+
+  function updateCharCounter() {
+    const len = document.getElementById('sContent').value.length;
+    const el = document.getElementById('charCounter');
+    el.textContent = `${len.toLocaleString()} / 1,000자`;
+    el.className = 'char-counter';
+    if (len >= MAX_CONTENT_LENGTH) el.classList.add('limit');
+    else if (len >= 850) el.classList.add('warn');
+  }
+
+  async function submitStudentCard() {
+    const title = document.getElementById('sTitle').value.trim();
+    const content = document.getElementById('sContent').value.trim();
+    if (!title && !content) return alert('주제나 상세 내용을 입력해주세요.');
+    if (content.length > MAX_CONTENT_LENGTH) return alert('상세 내용은 1,000자 이내로 작성해주세요.');
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerText = '등록 중...';
+
+    try {
+      const res = await apiRequest({
+        action: 'add',
+        group: document.getElementById('sGroup').value,
+        author: '조별등록',
+        mbti: document.getElementById('sMbti').value,
+        title: title || '제목 없음',
+        content: content
+      });
+      if (!res.success) throw new Error(res.message || '등록 실패');
+      document.getElementById('formArea').style.display = 'none';
+      document.getElementById('doneArea').style.display = 'block';
+    } catch (err) {
+      alert('등록 중 오류가 발생했습니다: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = '제출하기';
+    }
+  }
+
+  function resetStudentForm() {
+    document.getElementById('sTitle').value = '';
+    document.getElementById('sContent').value = '';
+    updateCharCounter();
+    document.getElementById('doneArea').style.display = 'none';
+    document.getElementById('formArea').style.display = 'block';
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+</script>
+</body>
+</html>
