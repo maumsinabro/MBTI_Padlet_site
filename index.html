@@ -127,9 +127,34 @@
     border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
   }
   .student-wrap h2 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
-  .student-wrap p.sub { margin: 0 0 20px; font-size: 14px; color: #64748b; }
+  .student-wrap p.sub { margin: 0 0 16px; font-size: 14px; color: #64748b; }
+  .draft-banner {
+    display: none; background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a;
+    border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 13px; line-height: 1.45;
+  }
+  .draft-banner-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-weight: bold; margin-bottom: 6px;
+  }
+  .btn-new-draft {
+    background: #fff; color: #1e3a8a; border: 1px solid #93c5fd;
+    border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: bold; cursor: pointer;
+  }
+  .match-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .match-chip {
+    background: #fff; border: 1px solid #bfdbfe; color: #1d4ed8;
+    border-radius: 999px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+  }
+  .match-chip.active { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: bold; }
+
   .field { margin-bottom: 14px; }
   .field label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #334155; }
+  .title-row { display: flex; gap: 8px; }
+  .title-row input { flex: 1; }
+  .btn-lookup {
+    padding: 0 12px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+    border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; white-space: nowrap;
+  }
   .field select, .field input, .field textarea {
     width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px;
   }
@@ -143,6 +168,7 @@
     width: 100%; padding: 14px; background: #2563eb; color: #fff; border: none;
     border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
   }
+  .btn-submit.editing-mode { background: #059669; }
   .btn-submit:disabled { background: #94a3b8; }
   .done-box { display: none; text-align: center; padding: 30px 10px; }
   .done-box h3 { color: #16a34a; font-size: 22px; margin-bottom: 8px; }
@@ -236,23 +262,35 @@
   <div class="board" id="board"></div>
 </div>
 
-<!-- ================= 학생 등록 화면 (?mode=student) ================= -->
+<!-- ================= 학생 등록/수정 화면 (?mode=student) ================= -->
 <div id="studentView" class="student-wrap" style="display:none;">
   <div id="formArea">
     <h2>🧩 MBTI 조별 활동 등록</h2>
-    <p class="sub">조와 내 MBTI 지표(E, I, S, N, T, F, J, P)를 선택한 뒤 주제와 내용을 작성해주세요.</p>
+    <p class="sub">조와 내 MBTI 지표(E, I, S, N, T, F, J, P)를 선택한 뒤 주제와 내용을 작성해주세요. 같은 주제로 다시 들어오면 이전 내용이 불러와집니다.</p>
+
+    <div id="draftBanner" class="draft-banner">
+      <div class="draft-banner-top">
+        <span id="draftBannerText">기존 작성 내용을 불러왔습니다.</span>
+        <button type="button" class="btn-new-draft" onclick="startNewCardMode()">새 카드로 작성하기</button>
+      </div>
+      <div id="matchChips" class="match-list"></div>
+    </div>
 
     <div class="field">
       <label>조 선택</label>
-      <select id="sGroup"></select>
+      <select id="sGroup" onchange="lookupExistingCard()"></select>
     </div>
     <div class="field">
       <label>내 MBTI 유형</label>
-      <select id="sMbti"></select>
+      <select id="sMbti" onchange="lookupExistingCard()"></select>
     </div>
     <div class="field">
       <label>주제</label>
-      <input type="text" id="sTitle" placeholder="예: 우리 조 소통 방식">
+      <div class="title-row">
+        <input type="text" id="sTitle" placeholder="예: 회사 생활에서 활동 범위"
+               oninput="onStudentTitleInput()" onblur="lookupExistingCard()">
+        <button type="button" class="btn-lookup" onclick="fetchLatestCardsAndLookup()">이전 내용 불러오기</button>
+      </div>
     </div>
     <div class="field">
       <label>상세 내용 (최대 1,000자)</label>
@@ -264,7 +302,7 @@
   </div>
 
   <div id="doneArea" class="done-box">
-    <h3>✅ 등록이 완료되었습니다!</h3>
+    <h3 id="doneTitle">✅ 등록이 완료되었습니다!</h3>
     <p style="color:#475569; margin-bottom:20px;">선생님 화면에 카드가 반영되었습니다.</p>
     <button class="btn-submit" style="background:#334155;" onclick="resetStudentForm()">하나 더 작성하기</button>
   </div>
@@ -320,11 +358,17 @@
   let draggedCardId = null;
   let isEditing = false;
 
+  // 학생 화면에서 기존 카드를 수정 중인 경우 해당 카드 ID 저장
+  let studentEditingCardId = null;
+  let forceNewCardMode = false;
+  let contentManuallyEdited = false;
+
   window.onload = function() {
     if (IS_STUDENT_MODE) {
       document.getElementById('studentView').style.display = 'block';
       initStudentSelects();
       updateCharCounter();
+      fetchLatestCardsAndLookup(true);
     } else {
       document.getElementById('teacherView').style.display = 'block';
       initEditSelects();
@@ -333,6 +377,219 @@
       setInterval(() => { if (!draggedCardId && !isEditing) loadCards(true); }, 7000);
     }
   };
+
+  /* --- 학생 화면 기존 자료 불러오기 & 동일 수정 로직 --- */
+  function initStudentSelects() {
+    const gSel = document.getElementById('sGroup');
+    ALL_GROUPS.forEach(g => gSel.innerHTML += `<option value="${g}">${g}</option>`);
+    const mSel = document.getElementById('sMbti');
+    MBTI_TRAITS.forEach(t => mSel.innerHTML += `<option value="${t}">${t}</option>`);
+  }
+
+  async function fetchLatestCardsAndLookup(silent = false) {
+    try {
+      const res = await apiRequest({ action: 'get' });
+      if (res.success) {
+        allCards = res.cards || [];
+        lookupExistingCard();
+      }
+    } catch (err) {
+      if (!silent) alert('기존 자료를 불러오지 못했습니다: ' + err.message);
+    }
+  }
+
+  function onStudentTitleInput() {
+    forceNewCardMode = false;
+    lookupExistingCard();
+  }
+
+  function startNewCardMode() {
+    forceNewCardMode = true;
+    studentEditingCardId = null;
+    contentManuallyEdited = false;
+    document.getElementById('sContent').value = '';
+    updateCharCounter();
+    hideDraftBanner();
+    refreshStudentSubmitButton();
+  }
+
+  function hideDraftBanner() {
+    document.getElementById('draftBanner').style.display = 'none';
+    document.getElementById('matchChips').innerHTML = '';
+  }
+
+  function refreshStudentSubmitButton() {
+    const btn = document.getElementById('submitBtn');
+    if (studentEditingCardId) {
+      btn.textContent = '기존 내용 수정 저장하기';
+      btn.classList.add('editing-mode');
+    } else {
+      btn.textContent = '제출하기';
+      btn.classList.remove('editing-mode');
+    }
+  }
+
+  function selectStudentCardById(cardId, forceFill = true) {
+    const card = allCards.find(c => String(c.id) === String(cardId));
+    if (!card) return;
+    studentEditingCardId = card.id;
+    forceNewCardMode = false;
+    const contentEl = document.getElementById('sContent');
+    if (forceFill || !contentManuallyEdited || contentEl.value.trim() === '') {
+      contentEl.value = card.content || '';
+      contentManuallyEdited = false;
+      updateCharCounter();
+    }
+    refreshStudentSubmitButton();
+    renderMatchChips(getMatchingStudentCards(), card.id);
+  }
+
+  function getMatchingStudentCards() {
+    const groupVal = document.getElementById('sGroup').value;
+    const mbtiVal = String(document.getElementById('sMbti').value || '').toUpperCase();
+    const titleVal = document.getElementById('sTitle').value.trim();
+
+    if (!titleVal) return [];
+
+    // 1순위: 조 + MBTI + 제목 정확히 일치
+    let matches = allCards.filter(c =>
+      c.group === groupVal &&
+      String(c.mbti || '').toUpperCase() === mbtiVal &&
+      String(c.title || '').trim() === titleVal
+    );
+
+    // 2순위: 같은 조 + 제목 정확히 일치 (MBTI 지표를 바꿔 다시 들어온 경우 대비)
+    if (matches.length === 0) {
+      matches = allCards.filter(c =>
+        c.group === groupVal &&
+        String(c.title || '').trim() === titleVal
+      );
+    }
+
+    // 3순위: 제목이 완전히 일치하는 카드
+    if (matches.length === 0) {
+      matches = allCards.filter(c => String(c.title || '').trim() === titleVal);
+    }
+
+    return matches;
+  }
+
+  function renderMatchChips(matches, activeId) {
+    const banner = document.getElementById('draftBanner');
+    const chipsEl = document.getElementById('matchChips');
+    const textEl = document.getElementById('draftBannerText');
+
+    if (!matches.length) {
+      hideDraftBanner();
+      return;
+    }
+
+    banner.style.display = 'block';
+    textEl.textContent = `이전 작성 내용(${matches.length}건)을 불러왔습니다. 수정 후 저장하면 기존 글이 업데이트됩니다.`;
+    chipsEl.innerHTML = '';
+
+    matches.forEach((m, idx) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'match-chip' + (String(m.id) === String(activeId) ? ' active' : '');
+      chip.textContent = `${m.group}·${m.mbti} (${m.time || '이전글 #' + (idx + 1)})`;
+      chip.onclick = () => selectStudentCardById(m.id, true);
+      chipsEl.appendChild(chip);
+    });
+  }
+
+  function lookupExistingCard() {
+    if (forceNewCardMode) return;
+
+    const matches = getMatchingStudentCards();
+    if (matches.length > 0) {
+      const latest = matches[matches.length - 1];
+      const alreadySelected = studentEditingCardId && matches.some(m => String(m.id) === String(studentEditingCardId));
+      const targetId = alreadySelected ? studentEditingCardId : latest.id;
+      const shouldFill = !alreadySelected;
+      selectStudentCardById(targetId, shouldFill);
+    } else {
+      studentEditingCardId = null;
+      refreshStudentSubmitButton();
+      hideDraftBanner();
+    }
+  }
+
+  function updateCharCounter() {
+    const textarea = document.getElementById('sContent');
+    if (document.activeElement === textarea) {
+      contentManuallyEdited = true;
+    }
+    const len = textarea.value.length;
+    const el = document.getElementById('charCounter');
+    el.textContent = `${len.toLocaleString()} / 1,000자`;
+    el.className = 'char-counter';
+    if (len >= MAX_CONTENT_LENGTH) el.classList.add('limit');
+    else if (len >= 850) el.classList.add('warn');
+  }
+
+  async function submitStudentCard() {
+    const title = document.getElementById('sTitle').value.trim();
+    const content = document.getElementById('sContent').value.trim();
+    if (!title && !content) return alert('주제나 상세 내용을 입력해주세요.');
+    if (content.length > MAX_CONTENT_LENGTH) return alert('상세 내용은 1,000자 이내로 작성해주세요.');
+
+    const group = document.getElementById('sGroup').value;
+    const mbti = document.getElementById('sMbti').value;
+    const finalTitle = title || '제목 없음';
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerText = studentEditingCardId ? '수정 저장 중...' : '등록 중...';
+
+    try {
+      if (studentEditingCardId) {
+        const res = await apiRequest({
+          action: 'update',
+          id: studentEditingCardId,
+          group: group,
+          mbti: mbti,
+          title: finalTitle,
+          content: content
+        });
+        if (!res.success) throw new Error(res.message || '수정 저장 실패');
+        document.getElementById('doneTitle').textContent = '✅ 기존 내용이 수정 저장되었습니다!';
+      } else {
+        const res = await apiRequest({
+          action: 'add',
+          group: group,
+          author: '조별등록',
+          mbti: mbti,
+          title: finalTitle,
+          content: content
+        });
+        if (!res.success) throw new Error(res.message || '등록 실패');
+        document.getElementById('doneTitle').textContent = '✅ 등록이 완료되었습니다!';
+      }
+
+      document.getElementById('formArea').style.display = 'none';
+      document.getElementById('doneArea').style.display = 'block';
+      await fetchLatestCardsAndLookup(true);
+    } catch (err) {
+      alert('저장 중 오류가 발생했습니다: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      refreshStudentSubmitButton();
+    }
+  }
+
+  function resetStudentForm() {
+    studentEditingCardId = null;
+    forceNewCardMode = false;
+    contentManuallyEdited = false;
+    document.getElementById('sTitle').value = '';
+    document.getElementById('sContent').value = '';
+    updateCharCounter();
+    hideDraftBanner();
+    refreshStudentSubmitButton();
+    document.getElementById('doneArea').style.display = 'none';
+    document.getElementById('formArea').style.display = 'block';
+  }
 
   /* --- 선생님 로직 --- */
   function initEditSelects() {
@@ -485,7 +742,7 @@
     });
   }
 
-  /* --- 수정 모달 열기 / 저장 --- */
+  /* --- 선생님 수정 모달 --- */
   function openEditModal(id) {
     const card = allCards.find(c => String(c.id) === String(id));
     if (!card) return;
@@ -633,61 +890,6 @@
     document.getElementById('qrImg').src =
       'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(studentUrl);
     document.getElementById('qrModal').style.display = 'flex';
-  }
-
-  /* --- 학생 로직 --- */
-  function initStudentSelects() {
-    const gSel = document.getElementById('sGroup');
-    ALL_GROUPS.forEach(g => gSel.innerHTML += `<option value="${g}">${g}</option>`);
-    const mSel = document.getElementById('sMbti');
-    MBTI_TRAITS.forEach(t => mSel.innerHTML += `<option value="${t}">${t}</option>`);
-  }
-
-  function updateCharCounter() {
-    const len = document.getElementById('sContent').value.length;
-    const el = document.getElementById('charCounter');
-    el.textContent = `${len.toLocaleString()} / 1,000자`;
-    el.className = 'char-counter';
-    if (len >= MAX_CONTENT_LENGTH) el.classList.add('limit');
-    else if (len >= 850) el.classList.add('warn');
-  }
-
-  async function submitStudentCard() {
-    const title = document.getElementById('sTitle').value.trim();
-    const content = document.getElementById('sContent').value.trim();
-    if (!title && !content) return alert('주제나 상세 내용을 입력해주세요.');
-    if (content.length > MAX_CONTENT_LENGTH) return alert('상세 내용은 1,000자 이내로 작성해주세요.');
-
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.innerText = '등록 중...';
-
-    try {
-      const res = await apiRequest({
-        action: 'add',
-        group: document.getElementById('sGroup').value,
-        author: '조별등록',
-        mbti: document.getElementById('sMbti').value,
-        title: title || '제목 없음',
-        content: content
-      });
-      if (!res.success) throw new Error(res.message || '등록 실패');
-      document.getElementById('formArea').style.display = 'none';
-      document.getElementById('doneArea').style.display = 'block';
-    } catch (err) {
-      alert('등록 중 오류가 발생했습니다: ' + err.message);
-    } finally {
-      btn.disabled = false;
-      btn.innerText = '제출하기';
-    }
-  }
-
-  function resetStudentForm() {
-    document.getElementById('sTitle').value = '';
-    document.getElementById('sContent').value = '';
-    updateCharCounter();
-    document.getElementById('doneArea').style.display = 'none';
-    document.getElementById('formArea').style.display = 'block';
   }
 
   function escapeHtml(str) {
