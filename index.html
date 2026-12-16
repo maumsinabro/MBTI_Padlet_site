@@ -260,21 +260,37 @@
   const urlParams = new URLSearchParams(window.location.search);
   const IS_STUDENT_MODE = urlParams.get('mode') === 'student';
 
+  function normalizeSlots(rawSlots) {
+    if (!Array.isArray(rawSlots) || rawSlots.length !== 5) return null;
+    return rawSlots.map((s, idx) => ({
+      name: String((s && s.name) || DEFAULT_SLOTS[idx].name).trim() || DEFAULT_SLOTS[idx].name,
+      active: (s && s.active === false) ? false : true
+    }));
+  }
+
   function loadSlots() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_SLOTS));
-      if (Array.isArray(saved) && saved.length === 5) {
-        return saved.map((s, idx) => ({
-          name: String(s.name || DEFAULT_SLOTS[idx].name).trim() || DEFAULT_SLOTS[idx].name,
-          active: Boolean(s.active)
-        }));
-      }
+      const norm = normalizeSlots(saved);
+      if (norm) return norm;
     } catch (e) {}
     return DEFAULT_SLOTS.map(s => ({ ...s }));
   }
 
-  function saveSlots(slots) {
-    localStorage.setItem(STORAGE_KEY_SLOTS, JSON.stringify(slots));
+  function saveSlotsLocal(slotsArr) {
+    localStorage.setItem(STORAGE_KEY_SLOTS, JSON.stringify(slotsArr));
+  }
+
+  let slotSyncTimer = null;
+  function saveSlots(slotsArr, syncServer = true) {
+    saveSlotsLocal(slotsArr);
+    if (!syncServer) return;
+    clearTimeout(slotSyncTimer);
+    slotSyncTimer = setTimeout(async () => {
+      try {
+        await apiRequest({ action: 'saveSlots', slots: JSON.stringify(slotsArr) });
+      } catch (e) {}
+    }, 350);
   }
 
   function getTraitBadgeClass(trait) {
@@ -368,7 +384,7 @@
       <label>이름 / 상황 선택 (또는 직접 입력)</label>
       <select id="sGroupSelect" onchange="onStudentGroupSelectChange()"></select>
       <input type="text" id="sGroupCustom" style="display:none; margin-top:8px;"
-             placeholder="예: A, B, 홍길동, 변사또 등 직접 입력"
+             placeholder="예: 홍길동, 변사또 등 직접 입력"
              oninput="lookupExistingCard()" onblur="lookupExistingCard()">
     </div>
     <div class="field">
@@ -465,13 +481,12 @@
   let forceNewCardMode = false;
   let contentManuallyEdited = false;
 
-  // 선택된 이미지 데이터 (1개, 5MB 이하)
-  let selectedImageData = null; // { name, mimeType, base64, dataUrl }
+  let selectedImageData = null;
 
   window.onload = function() {
     if (IS_STUDENT_MODE) {
       document.getElementById('studentView').style.display = 'block';
-      initStudentSelects();
+      initStudentSelects(slots);
       updateCharCounter();
       fetchLatestCardsAndLookup(true);
     } else {
@@ -546,21 +561,26 @@
     return sel;
   }
 
-  function initStudentSelects() {
+  function initStudentSelects(slotList = slots) {
     const gSel = document.getElementById('sGroupSelect');
-    const currentSlots = loadSlots();
-    const activeNames = currentSlots.filter(s => s.active).map(s => s.name);
-    const list = activeNames.length > 0 ? activeNames : currentSlots.map(s => s.name);
+    const prevValue = gSel.value;
+    const activeNames = slotList.filter(s => s.active).map(s => s.name);
+    const list = activeNames.length > 0 ? activeNames : slotList.map(s => s.name);
 
     gSel.innerHTML = '';
     list.forEach(name => {
       gSel.innerHTML += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
     });
-    gSel.innerHTML += `<option value="__CUSTOM__">✏️ 직접 입력하기 (예: 홍길동, 변사또, A...)</option>`;
+    gSel.innerHTML += `<option value="__CUSTOM__">✏️ 직접 입력하기 (예: 홍길동, 변사또 등)</option>`;
+
+    if (prevValue && [...gSel.options].some(o => o.value === prevValue)) {
+      gSel.value = prevValue;
+    }
 
     const mSel = document.getElementById('sMbti');
-    mSel.innerHTML = '';
-    MBTI_TRAITS.forEach(t => mSel.innerHTML += `<option value="${t}">${t}</option>`);
+    if (mSel.options.length === 0) {
+      MBTI_TRAITS.forEach(t => mSel.innerHTML += `<option value="${t}">${t}</option>`);
+    }
   }
 
   function onStudentGroupSelectChange() {
@@ -580,6 +600,12 @@
       const res = await apiRequest({ action: 'get' });
       if (res.success) {
         allCards = res.cards || [];
+        const serverSlots = normalizeSlots(res.slots);
+        if (serverSlots) {
+          slots = serverSlots;
+          saveSlotsLocal(slots);
+          initStudentSelects(slots);
+        }
         lookupExistingCard();
       }
     } catch (err) {
@@ -818,7 +844,7 @@
           <input type="checkbox" ${checked} title="보드에 표시"
                  onchange="toggleSlotActive(${idx}, this.checked)">
           <input type="text" class="slot-name-input" value="${escapeHtml(slot.name)}"
-                 placeholder="예: A, 홍길동"
+                 placeholder="예: 홍길동"
                  oninput="renameSlot(${idx}, this.value)">
         </div>
       `;
@@ -835,7 +861,7 @@
     }
     slots[idx].active = isChecked;
     if (!isChecked && focusSlotIndex === idx) focusSlotIndex = 'ALL';
-    saveSlots(slots);
+    saveSlots(slots, true);
     renderFocusFilterBar();
     renderBoard();
   }
@@ -843,7 +869,7 @@
   function renameSlot(idx, rawValue) {
     const newName = rawValue.trim() || DEFAULT_SLOTS[idx].name;
     slots[idx].name = newName;
-    saveSlots(slots);
+    saveSlots(slots, true);
     refreshEditGroupDatalist();
     renderFocusFilterBar();
     renderBoard();
@@ -873,6 +899,12 @@
       const res = await apiRequest({ action: 'get' });
       if (res.success) {
         allCards = res.cards || [];
+        const serverSlots = normalizeSlots(res.slots);
+        if (serverSlots && document.activeElement && !document.activeElement.classList.contains('slot-name-input')) {
+          slots = serverSlots;
+          saveSlotsLocal(slots);
+          renderAllBars();
+        }
         renderBoard();
         statusEl.innerText = '실시간 연결됨';
       } else {
