@@ -24,52 +24,61 @@
   .btn-refresh { background: #334155; color: #ffffff; }
   .btn-danger { background: #ef4444; color: #ffffff; }
 
-  /* 필터 바(활성 조 선택 + 단일 포커스) */
+  /* 필터 바(5개 칸 이름 직접 설정 + 표시 선택 + 단일 포커스) */
   .filter-bar {
     background: #ffffff; padding: 10px 20px; border-bottom: 1px solid #cbd5e1;
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center;
   }
   .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .group-label { font-size: 14px; font-weight: bold; color: #1e293b; margin-right: 2px; }
-  .active-check {
+  .slot-editor {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 5px 10px; border: 1px solid #94a3b8; border-radius: 8px;
-    background: #ffffff; font-size: 14px; font-weight: bold; cursor: pointer; user-select: none;
+    padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 8px;
+    background: #f8fafc;
   }
-  .active-check input { cursor: pointer; margin: 0; }
+  .slot-editor input[type="checkbox"] { cursor: pointer; margin: 0; }
+  .slot-name-input {
+    width: 78px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 5px;
+    font-size: 14px; font-weight: bold; color: #0f172a; background: #ffffff;
+  }
+  .slot-name-input:focus { outline: 2px solid #2563eb; border-color: #2563eb; }
   .filter-btn {
     padding: 5px 11px; border: 1px solid #94a3b8; background: #ffffff;
     border-radius: 20px; font-size: 13px; font-weight: bold; cursor: pointer; color: #0f172a;
   }
   .filter-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
 
-  /* 칼럼형 보드 */
+  /* 5칼럼형 보드 */
   .board {
-    display: flex; gap: 16px; padding: 20px; overflow-x: auto;
+    display: flex; gap: 14px; padding: 20px; overflow-x: auto;
     align-items: flex-start; min-height: calc(100vh - 135px); background: #ffffff;
   }
   .column {
-    border-radius: 12px; min-width: 280px; flex: 1; padding: 12px;
+    border-radius: 12px; min-width: 245px; flex: 1; padding: 12px;
     display: flex; flex-direction: column; gap: 10px; border: 2px solid #cbd5e1;
   }
   .column.single-focus { max-width: 760px; margin: 0 auto; }
 
-  /* 조별 칼럼 & 카드 시인성 강화 테마 */
-  .col-A조 { background: #dbeafe; border-color: #2563eb; }
-  .col-A조 .col-header { background: #1d4ed8; color: #ffffff; }
-  .col-A조 .card { background: #ffffff; border: 1px solid #93c5fd; border-left: 6px solid #1d4ed8; }
+  /* 5개 칸별 고시인성 컬러 테마 */
+  .col-theme-0 { background: #dbeafe; border-color: #2563eb; }
+  .col-theme-0 .col-header { background: #1d4ed8; color: #ffffff; }
+  .col-theme-0 .card { background: #ffffff; border: 1px solid #93c5fd; border-left: 6px solid #1d4ed8; }
 
-  .col-B조 { background: #d1fae5; border-color: #059669; }
-  .col-B조 .col-header { background: #047857; color: #ffffff; }
-  .col-B조 .card { background: #ffffff; border: 1px solid #6ee7b7; border-left: 6px solid #047857; }
+  .col-theme-1 { background: #d1fae5; border-color: #059669; }
+  .col-theme-1 .col-header { background: #047857; color: #ffffff; }
+  .col-theme-1 .card { background: #ffffff; border: 1px solid #6ee7b7; border-left: 6px solid #047857; }
 
-  .col-C조 { background: #fef3c7; border-color: #d97706; }
-  .col-C조 .col-header { background: #b45309; color: #ffffff; }
-  .col-C조 .card { background: #ffffff; border: 1px solid #fcd34d; border-left: 6px solid #b45309; }
+  .col-theme-2 { background: #fef3c7; border-color: #d97706; }
+  .col-theme-2 .col-header { background: #b45309; color: #ffffff; }
+  .col-theme-2 .card { background: #ffffff; border: 1px solid #fcd34d; border-left: 6px solid #b45309; }
 
-  .col-D조 { background: #fce7f3; border-color: #db2777; }
-  .col-D조 .col-header { background: #be185d; color: #ffffff; }
-  .col-D조 .card { background: #ffffff; border: 1px solid #f9a8d4; border-left: 6px solid #be185d; }
+  .col-theme-3 { background: #fce7f3; border-color: #db2777; }
+  .col-theme-3 .col-header { background: #be185d; color: #ffffff; }
+  .col-theme-3 .card { background: #ffffff; border: 1px solid #f9a8d4; border-left: 6px solid #be185d; }
+
+  .col-theme-4 { background: #ede9fe; border-color: #7c3aed; }
+  .col-theme-4 .col-header { background: #6d28d9; color: #ffffff; }
+  .col-theme-4 .card { background: #ffffff; border: 1px solid #c4b5fd; border-left: 6px solid #6d28d9; }
 
   .col-header {
     display: flex; justify-content: space-between; align-items: center;
@@ -198,22 +207,35 @@
 <script>
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz75Pi3DAbGf5xGHzRzAbigdZRWjkCPfMyir9GQYsiMCVTU3XPu3H3TpYhy9-YMCCDe/exec';
 
-  const ALL_GROUPS = ['A조', 'B조', 'C조', 'D조'];
+  const DEFAULT_SLOTS = [
+    { name: '1번', active: true },
+    { name: '2번', active: true },
+    { name: '3번', active: true },
+    { name: '4번', active: true },
+    { name: '5번', active: true }
+  ];
   const MBTI_TRAITS = ['E', 'I', 'S', 'N', 'T', 'F', 'J', 'P'];
   const MAX_CONTENT_LENGTH = 1000;
-  const STORAGE_KEY_GROUPS = 'mbti_gh_selected_groups_v1';
+  const STORAGE_KEY_SLOTS = 'mbti_gh_custom_slots_v2';
 
   const urlParams = new URLSearchParams(window.location.search);
   const IS_STUDENT_MODE = urlParams.get('mode') === 'student';
 
-  function loadSavedGroups() {
+  function loadSlots() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_GROUPS));
-      if (Array.isArray(saved) && saved.length > 0) {
-        return saved.filter(g => ALL_GROUPS.includes(g));
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_SLOTS));
+      if (Array.isArray(saved) && saved.length === 5) {
+        return saved.map((s, idx) => ({
+          name: String(s.name || DEFAULT_SLOTS[idx].name).trim() || DEFAULT_SLOTS[idx].name,
+          active: Boolean(s.active)
+        }));
       }
     } catch (e) {}
-    return [...ALL_GROUPS];
+    return DEFAULT_SLOTS.map(s => ({ ...s }));
+  }
+
+  function saveSlots(slots) {
+    localStorage.setItem(STORAGE_KEY_SLOTS, JSON.stringify(slots));
   }
 
   function getTraitBadgeClass(trait) {
@@ -260,8 +282,8 @@
 <!-- ================= 학생 등록/수정 화면 (?mode=student) ================= -->
 <div id="studentView" class="student-wrap" style="display:none;">
   <div id="formArea">
-    <h2>🧩 MBTI 조별 활동 등록</h2>
-    <p class="sub">조와 내 MBTI 지표(E, I, S, N, T, F, J, P)를 선택한 뒤 주제와 내용을 작성해주세요. 같은 주제로 다시 들어오면 이전 내용이 불러와집니다.</p>
+    <h2>🧩 활동 내용 등록</h2>
+    <p class="sub">상황/이름과 MBTI 지표를 선택한 뒤 주제와 내용을 작성해주세요. 같은 주제로 다시 들어오면 이전 내용이 불러와집니다.</p>
 
     <div id="draftBanner" class="draft-banner">
       <div class="draft-banner-top">
@@ -272,8 +294,11 @@
     </div>
 
     <div class="field">
-      <label>조 선택</label>
-      <select id="sGroup" onchange="lookupExistingCard()"></select>
+      <label>이름 / 상황 선택 (또는 직접 입력)</label>
+      <select id="sGroupSelect" onchange="onStudentGroupSelectChange()"></select>
+      <input type="text" id="sGroupCustom" style="display:none; margin-top:8px;"
+             placeholder="예: A, B, 홍길동, 변사또 등 직접 입력"
+             oninput="lookupExistingCard()" onblur="lookupExistingCard()">
     </div>
     <div class="field">
       <label>내 MBTI 유형</label>
@@ -321,8 +346,9 @@
     <input type="hidden" id="editCardId">
     <div class="edit-row">
       <div class="field">
-        <label>조 변경</label>
-        <select id="editGroup"></select>
+        <label>칸(이름/상황)</label>
+        <input type="text" id="editGroup" list="editGroupList" placeholder="이름 또는 상황 입력">
+        <datalist id="editGroupList"></datalist>
       </div>
       <div class="field">
         <label>MBTI 지표</label>
@@ -347,8 +373,8 @@
 
 <script>
   let allCards = [];
-  let activeGroups = loadSavedGroups();
-  let focusGroup = 'ALL';
+  let slots = loadSlots();
+  let focusSlotIndex = 'ALL';
   let draggedCardId = null;
   let isEditing = false;
 
@@ -371,12 +397,42 @@
     }
   };
 
-  /* --- 학생 화면 기존 자료 불러오기 & 동일 수정 로직 --- */
+  /* --- 학생 화면 이름/상황 선택 및 직접 입력 로직 --- */
+  function getStudentGroupValue() {
+    const sel = document.getElementById('sGroupSelect').value;
+    if (sel === '__CUSTOM__') {
+      return document.getElementById('sGroupCustom').value.trim();
+    }
+    return sel;
+  }
+
   function initStudentSelects() {
-    const gSel = document.getElementById('sGroup');
-    ALL_GROUPS.forEach(g => gSel.innerHTML += `<option value="${g}">${g}</option>`);
+    const gSel = document.getElementById('sGroupSelect');
+    const currentSlots = loadSlots();
+    const activeNames = currentSlots.filter(s => s.active).map(s => s.name);
+    const list = activeNames.length > 0 ? activeNames : currentSlots.map(s => s.name);
+
+    gSel.innerHTML = '';
+    list.forEach(name => {
+      gSel.innerHTML += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+    });
+    gSel.innerHTML += `<option value="__CUSTOM__">✏️ 직접 입력하기 (예: 홍길동, 변사또, A...)</option>`;
+
     const mSel = document.getElementById('sMbti');
+    mSel.innerHTML = '';
     MBTI_TRAITS.forEach(t => mSel.innerHTML += `<option value="${t}">${t}</option>`);
+  }
+
+  function onStudentGroupSelectChange() {
+    const sel = document.getElementById('sGroupSelect').value;
+    const customInput = document.getElementById('sGroupCustom');
+    if (sel === '__CUSTOM__') {
+      customInput.style.display = 'block';
+      customInput.focus();
+    } else {
+      customInput.style.display = 'none';
+    }
+    lookupExistingCard();
   }
 
   async function fetchLatestCardsAndLookup(silent = false) {
@@ -438,23 +494,25 @@
   }
 
   function getMatchingStudentCards() {
-    const groupVal = document.getElementById('sGroup').value;
+    const groupVal = getStudentGroupValue();
     const mbtiVal = String(document.getElementById('sMbti').value || '').toUpperCase();
     const titleVal = document.getElementById('sTitle').value.trim();
 
     if (!titleVal) return [];
 
-    let matches = allCards.filter(c =>
-      c.group === groupVal &&
-      String(c.mbti || '').toUpperCase() === mbtiVal &&
-      String(c.title || '').trim() === titleVal
-    );
-
-    if (matches.length === 0) {
+    let matches = [];
+    if (groupVal) {
       matches = allCards.filter(c =>
-        c.group === groupVal &&
+        String(c.group || '').trim() === groupVal &&
+        String(c.mbti || '').toUpperCase() === mbtiVal &&
         String(c.title || '').trim() === titleVal
       );
+      if (matches.length === 0) {
+        matches = allCards.filter(c =>
+          String(c.group || '').trim() === groupVal &&
+          String(c.title || '').trim() === titleVal
+        );
+      }
     }
 
     if (matches.length === 0) {
@@ -519,12 +577,14 @@
   }
 
   async function submitStudentCard() {
+    const group = getStudentGroupValue();
+    if (!group) return alert('이름 또는 상황을 선택하거나 직접 입력해주세요.');
+
     const title = document.getElementById('sTitle').value.trim();
     const content = document.getElementById('sContent').value.trim();
     if (!title && !content) return alert('주제나 상세 내용을 입력해주세요.');
     if (content.length > MAX_CONTENT_LENGTH) return alert('상세 내용은 1,000자 이내로 작성해주세요.');
 
-    const group = document.getElementById('sGroup').value;
     const mbti = document.getElementById('sMbti').value;
     const finalTitle = title || '제목 없음';
 
@@ -548,7 +608,7 @@
         const res = await apiRequest({
           action: 'add',
           group: group,
-          author: '조별등록',
+          author: group,
           mbti: mbti,
           title: finalTitle,
           content: content
@@ -581,12 +641,21 @@
     document.getElementById('formArea').style.display = 'block';
   }
 
-  /* --- 강사 로직 --- */
+  /* --- 강사 로직 (5개 칸 이름 직접 설정 & 카드 5개 보드) --- */
   function initEditSelects() {
-    const gSel = document.getElementById('editGroup');
-    ALL_GROUPS.forEach(g => gSel.innerHTML += `<option value="${g}">${g}</option>`);
+    refreshEditGroupDatalist();
     const mSel = document.getElementById('editMbti');
+    mSel.innerHTML = '';
     MBTI_TRAITS.forEach(t => mSel.innerHTML += `<option value="${t}">${t}</option>`);
+  }
+
+  function refreshEditGroupDatalist() {
+    const dl = document.getElementById('editGroupList');
+    if (!dl) return;
+    dl.innerHTML = '';
+    slots.forEach(s => {
+      dl.innerHTML += `<option value="${escapeHtml(s.name)}">`;
+    });
   }
 
   function renderAllBars() {
@@ -596,48 +665,58 @@
 
   function renderGroupSelectorBar() {
     const bar = document.getElementById('groupSelectorBar');
-    let html = `<span class="group-label">사용 조 선택:</span>`;
-    ALL_GROUPS.forEach(g => {
-      const checked = activeGroups.includes(g) ? 'checked' : '';
+    let html = `<span class="group-label">칸 이름 직접 입력 (5개):</span>`;
+    slots.forEach((slot, idx) => {
+      const checked = slot.active ? 'checked' : '';
       html += `
-        <label class="active-check">
-          <input type="checkbox" ${checked} onchange="toggleActiveGroup('${g}', this.checked)"> ${g}
-        </label>
+        <div class="slot-editor">
+          <input type="checkbox" ${checked} title="보드에 표시"
+                 onchange="toggleSlotActive(${idx}, this.checked)">
+          <input type="text" class="slot-name-input" value="${escapeHtml(slot.name)}"
+                 placeholder="예: A, 홍길동"
+                 oninput="renameSlot(${idx}, this.value)">
+        </div>
       `;
     });
     bar.innerHTML = html;
   }
 
-  function toggleActiveGroup(group, isChecked) {
-    if (isChecked) {
-      if (!activeGroups.includes(group)) {
-        activeGroups = ALL_GROUPS.filter(g => activeGroups.includes(g) || g === group);
-      }
-    } else {
-      if (activeGroups.length === 1) {
-        alert('최소 1개 이상의 조를 선택해야 합니다.');
-        renderGroupSelectorBar();
-        return;
-      }
-      activeGroups = activeGroups.filter(g => g !== group);
-      if (focusGroup === group) focusGroup = 'ALL';
+  function toggleSlotActive(idx, isChecked) {
+    const activeCount = slots.filter(s => s.active).length;
+    if (!isChecked && activeCount <= 1) {
+      alert('최소 1개 이상의 칸을 선택해야 합니다.');
+      renderGroupSelectorBar();
+      return;
     }
-    localStorage.setItem(STORAGE_KEY_GROUPS, JSON.stringify(activeGroups));
+    slots[idx].active = isChecked;
+    if (!isChecked && focusSlotIndex === idx) focusSlotIndex = 'ALL';
+    saveSlots(slots);
+    renderFocusFilterBar();
+    renderBoard();
+  }
+
+  function renameSlot(idx, rawValue) {
+    const newName = rawValue.trim() || DEFAULT_SLOTS[idx].name;
+    slots[idx].name = newName;
+    saveSlots(slots);
+    refreshEditGroupDatalist();
     renderFocusFilterBar();
     renderBoard();
   }
 
   function renderFocusFilterBar() {
     const bar = document.getElementById('focusFilterBar');
-    let html = `<button class="filter-btn ${focusGroup==='ALL'?'active':''}" onclick="setFocusGroup('ALL')">선택 조 전체(${activeGroups.length})</button>`;
-    activeGroups.forEach(g => {
-      html += `<button class="filter-btn ${focusGroup===g?'active':''}" onclick="setFocusGroup('${g}')">${g}만 크게</button>`;
+    const activeCount = slots.filter(s => s.active).length;
+    let html = `<button class="filter-btn ${focusSlotIndex==='ALL'?'active':''}" onclick="setFocusSlot('ALL')">전체 칸 보기(${activeCount})</button>`;
+    slots.forEach((slot, idx) => {
+      if (!slot.active) return;
+      html += `<button class="filter-btn ${focusSlotIndex===idx?'active':''}" onclick="setFocusSlot(${idx})">${escapeHtml(slot.name)}만 크게</button>`;
     });
     bar.innerHTML = html;
   }
 
-  function setFocusGroup(f) {
-    focusGroup = f;
+  function setFocusSlot(f) {
+    focusSlotIndex = f;
     renderFocusFilterBar();
     renderBoard();
   }
@@ -663,27 +742,47 @@
   function renderBoard() {
     const board = document.getElementById('board');
     board.innerHTML = '';
-    const targetGroups = focusGroup === 'ALL' ? activeGroups : [focusGroup];
 
-    targetGroups.forEach(group => {
-      const groupCards = allCards.filter(c => c.group === group);
+    const visibleIndices = focusSlotIndex === 'ALL'
+      ? slots.map((s, idx) => s.active ? idx : -1).filter(idx => idx !== -1)
+      : [focusSlotIndex];
+
+    const slotNamesSet = new Set(slots.map(s => s.name));
+    const firstActiveIdx = slots.findIndex(s => s.active);
+
+    visibleIndices.forEach(idx => {
+      const slot = slots[idx];
+      const slotName = slot.name;
+
+      // 현재 칸 이름과 일치하는 카드 + (이름이 일치하지 않는 옛/직접입력 카드는 첫 번째 활성 칸에 함께 표시)
+      const groupCards = allCards.filter(c => {
+        const cGroup = String(c.group || '').trim();
+        if (cGroup === slotName) return true;
+        if (idx === firstActiveIdx && !slotNamesSet.has(cGroup)) return true;
+        return false;
+      });
 
       const col = document.createElement('div');
-      col.className = `column col-${group}` + (focusGroup !== 'ALL' ? ' single-focus' : '');
-      col.dataset.group = group;
+      col.className = `column col-theme-${idx}` + (focusSlotIndex !== 'ALL' ? ' single-focus' : '');
+      col.dataset.group = slotName;
 
       col.innerHTML = `
         <div class="col-header">
-          <span>${group}</span>
+          <span>${escapeHtml(slotName)}</span>
           <span class="col-count">${groupCards.length}개</span>
         </div>
-        <div class="card-list" data-group="${group}"
-             ondragover="onDragOver(event)" ondrop="onDrop(event, '${group}')"></div>
+        <div class="card-list" data-group="${escapeHtml(slotName)}"
+             ondragover="onDragOver(event)" ondrop="onDrop(event, '${escapeHtml(slotName)}')"></div>
       `;
 
       const listEl = col.querySelector('.card-list');
       groupCards.forEach(card => {
         const badgeClass = getTraitBadgeClass(card.mbti);
+        const cGroup = String(card.group || '').trim();
+        const extraTag = (cGroup && cGroup !== slotName)
+          ? `<span style="font-size:12px; font-weight:bold; color:#475569;">[${escapeHtml(cGroup)}]</span>`
+          : '';
+
         const el = document.createElement('div');
         el.className = 'card';
         el.draggable = true;
@@ -693,6 +792,7 @@
         el.innerHTML = `
           <div class="card-top">
             <span class="mbti-badge ${badgeClass}">${escapeHtml(card.mbti)}</span>
+            ${extraTag}
           </div>
           <div class="card-title">${escapeHtml(card.title)}</div>
           <div class="card-body">${escapeHtml(card.content)}</div>
@@ -717,8 +817,9 @@
     const card = allCards.find(c => String(c.id) === String(id));
     if (!card) return;
     isEditing = true;
+    refreshEditGroupDatalist();
     document.getElementById('editCardId').value = card.id;
-    document.getElementById('editGroup').value = ALL_GROUPS.includes(card.group) ? card.group : 'A조';
+    document.getElementById('editGroup').value = card.group || slots[0].name;
     document.getElementById('editMbti').value = MBTI_TRAITS.includes(String(card.mbti).toUpperCase())
       ? String(card.mbti).toUpperCase()
       : 'E';
@@ -744,7 +845,7 @@
 
   async function saveEditedCard() {
     const id = document.getElementById('editCardId').value;
-    const group = document.getElementById('editGroup').value;
+    const group = document.getElementById('editGroup').value.trim() || slots[0].name;
     const mbti = document.getElementById('editMbti').value;
     const title = document.getElementById('editTitle').value.trim() || '제목 없음';
     const content = document.getElementById('editContent').value.trim();
