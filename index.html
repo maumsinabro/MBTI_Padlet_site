@@ -3,18 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>마음시나브로 Live Board (강사화면)</title>
+<title>마음:시나브로심리상담연구소 LIVE BOARD</title>
 <style>
   * { box-sizing: border-box; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
   body { margin: 0; background: #ffffff; color: #0f172a; font-size: 15px; }
 
   /* 강사용 상단 바 */
   header {
-    background: #0f172a; color: #ffffff; padding: 14px 20px;
+    background: #0f172a; color: #ffffff; padding: 12px 20px;
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
     position: sticky; top: 0; z-index: 20;
   }
-  header h1 { margin: 0; font-size: 19px; }
+  .brand-wrap {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-logo {
+    width: 38px; height: 38px; object-fit: cover;
+    border-radius: 6px; border: 1px solid rgba(255,255,255,0.25);
+    background: #ffffff; flex-shrink: 0;
+  }
+  header h1 { margin: 0; font-size: 19px; line-height: 1.25; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .btn {
     padding: 7px 12px; border: none; border-radius: 6px; font-size: 14px;
@@ -38,7 +46,7 @@
   }
   .slot-editor input[type="checkbox"] { cursor: pointer; margin: 0; }
   .slot-name-input {
-    width: 78px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 5px;
+    width: 82px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 5px;
     font-size: 14px; font-weight: bold; color: #0f172a; background: #ffffff;
   }
   .slot-name-input:focus { outline: 2px solid #2563eb; border-color: #2563eb; }
@@ -263,7 +271,10 @@
 <!-- ================= 강사 전체 보드 화면 (기본 메인) ================= -->
 <div id="teacherView" style="display:none;">
   <header>
-    <h1>마음시나브로 Live Board (강사화면)</h1>
+    <div class="brand-wrap">
+      <img src="unnamed.jpg" alt="마음:시나브로심리상담연구소 로고" class="brand-logo" onerror="this.style.display='none'">
+      <h1>마음:시나브로심리상담연구소 LIVE BOARD</h1>
+    </div>
     <div class="toolbar">
       <span id="syncStatus" style="font-size:13px; color:#cbd5e1;">동기화됨</span>
       <button class="btn btn-qr" onclick="openQrModal()">📱 학생 QR코드 띄우기</button>
@@ -754,7 +765,6 @@
       const slot = slots[idx];
       const slotName = slot.name;
 
-      // 현재 칸 이름과 일치하는 카드 + (이름이 일치하지 않는 옛/직접입력 카드는 첫 번째 활성 칸에 함께 표시)
       const groupCards = allCards.filter(c => {
         const cGroup = String(c.group || '').trim();
         if (cGroup === slotName) return true;
