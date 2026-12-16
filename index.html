@@ -106,12 +106,15 @@
   }
   .card:active { cursor: grabbing; opacity: 0.7; }
   .card-top {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .card-author-tag {
+    font-size: 14px; font-weight: bold; color: #1e293b;
   }
 
   /* MBTI 개별 지표별 배지 색상 */
   .mbti-badge {
-    font-weight: bold; padding: 3px 10px; border-radius: 6px; font-size: 14px;
+    font-weight: bold; padding: 3px 10px; border-radius: 6px; font-size: 14px; flex-shrink: 0;
   }
   .badge-E { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
   .badge-I { background: #e0e7ff; color: #3730a3; border: 1px solid #818cf8; }
@@ -125,13 +128,20 @@
 
   .card-title { font-weight: bold; font-size: 16px; margin-bottom: 6px; color: #0f172a; }
   .card-body { font-size: 15px; line-height: 1.55; white-space: pre-wrap; color: #1e293b; }
-  .card-foot {
-    margin-top: 10px; padding-top: 6px; border-top: 1px solid #e2e8f0;
-    display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #64748b;
+  .card-img-wrap { margin-top: 10px; }
+  .card-img {
+    width: 100%; max-height: 240px; object-fit: contain;
+    border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; display: block;
   }
-  .card-actions { display: flex; gap: 8px; align-items: center; }
-  .edit-btn { background: none; border: none; color: #1d4ed8; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; }
-  .del-btn { background: none; border: none; color: #dc2626; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; }
+  .card-foot {
+    margin-top: 10px; padding-top: 7px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 13px; color: #475569;
+  }
+  .card-time { white-space: nowrap; }
+  .card-actions { display: flex; gap: 6px; align-items: center; white-space: nowrap; flex-shrink: 0; }
+  .edit-btn { background: none; border: none; color: #1d4ed8; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; white-space: nowrap; }
+  .del-btn { background: none; border: none; color: #dc2626; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; white-space: nowrap; }
 
   /* 학생용 단일 등록 화면 (?mode=student) */
   .student-wrap {
@@ -167,11 +177,30 @@
     padding: 0 12px; border: 1px solid #94a3b8; background: #f8fafc; color: #0f172a;
     border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap;
   }
-  .field select, .field input, .field textarea {
+  .field select, .field input[type="text"], .field textarea {
     width: 100%; padding: 11px 12px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 16px;
     background: #ffffff; color: #0f172a;
   }
-  .field textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
+  .field input[type="file"] {
+    width: 100%; padding: 8px; border: 1px dashed #94a3b8; border-radius: 8px;
+    font-size: 14px; background: #f8fafc; color: #0f172a;
+  }
+  .file-hint { font-size: 12px; color: #475569; margin-top: 5px; }
+  .file-preview-box {
+    display: none; margin-top: 8px; padding: 8px; border: 1px solid #cbd5e1;
+    border-radius: 8px; background: #f8fafc;
+  }
+  .file-preview-img {
+    max-width: 100%; max-height: 180px; object-fit: contain; border-radius: 6px; display: block; margin-bottom: 6px;
+  }
+  .file-preview-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: #1e293b;
+  }
+  .btn-clear-file {
+    background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
+    border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: bold; cursor: pointer;
+  }
+  .field textarea { min-height: 200px; resize: vertical; line-height: 1.6; }
   .char-counter {
     text-align: right; font-size: 13px; color: #475569; margin-top: 5px; font-weight: bold;
   }
@@ -199,6 +228,7 @@
   .edit-modal-card {
     background: #ffffff; padding: 24px; border-radius: 16px; text-align: left;
     width: 100%; max-width: 520px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    max-height: 90vh; overflow-y: auto;
   }
   .edit-modal-card h3 { margin: 0 0 16px; font-size: 19px; color: #0f172a; }
   .edit-row { display: flex; gap: 10px; }
@@ -224,6 +254,7 @@
   ];
   const MBTI_TRAITS = ['E', 'I', 'S', 'N', 'T', 'F', 'J', 'P'];
   const MAX_CONTENT_LENGTH = 1000;
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
   const STORAGE_KEY_SLOTS = 'mbti_gh_custom_slots_v2';
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -257,6 +288,22 @@
     return map[t] || 'badge-etc';
   }
 
+  function formatShortTime(val) {
+    if (!val) return '';
+    const s = String(val).trim();
+    const m = s.match(/^(\d{2}\/\d{2})\s+(\d{2}:\d{2})/);
+    if (m) return `${m[1]} ${m[2]}`;
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${mi}`;
+    }
+    return s;
+  }
+
   async function apiRequest(paramsObj) {
     if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('http') !== 0) {
       throw new Error('APPS_SCRIPT_URL이 아직 설정되지 않았습니다.');
@@ -266,13 +313,26 @@
     if (!res.ok) throw new Error('네트워크 응답 오류');
     return await res.json();
   }
+
+  async function apiPostRequest(payloadObj) {
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('http') !== 0) {
+      throw new Error('APPS_SCRIPT_URL이 아직 설정되지 않았습니다.');
+    }
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payloadObj)
+    });
+    if (!res.ok) throw new Error('네트워크 응답 오류');
+    return await res.json();
+  }
 </script>
 
 <!-- ================= 강사 전체 보드 화면 (기본 메인) ================= -->
 <div id="teacherView" style="display:none;">
   <header>
     <div class="brand-wrap">
-      <img src="unnamed.jpg" alt="마음:시나브로심리상담연구소 로고" class="brand-logo" onerror="this.style.display='none'">
+      <img src="logo.png" alt="마음:시나브로심리상담연구소 로고" class="brand-logo" onerror="this.style.display='none'">
       <h1>마음:시나브로심리상담연구소 LIVE BOARD</h1>
     </div>
     <div class="toolbar">
@@ -294,7 +354,7 @@
 <div id="studentView" class="student-wrap" style="display:none;">
   <div id="formArea">
     <h2>🧩 활동 내용 등록</h2>
-    <p class="sub">상황/이름과 MBTI 지표를 선택한 뒤 주제와 내용을 작성해주세요. 같은 주제로 다시 들어오면 이전 내용이 불러와집니다.</p>
+    <p class="sub">이름/상황과 MBTI 지표를 선택한 뒤 주제와 내용을 작성해주세요. 같은 주제로 다시 들어오면 이전 내용이 불러와집니다.</p>
 
     <div id="draftBanner" class="draft-banner">
       <div class="draft-banner-top">
@@ -328,6 +388,18 @@
       <textarea id="sContent" maxlength="1000" oninput="updateCharCounter()"
         placeholder="토의한 내용이나 생각을 최대 1,000자까지 자유롭게 작성해주세요."></textarea>
       <div class="char-counter" id="charCounter">0 / 1,000자</div>
+    </div>
+    <div class="field">
+      <label>이미지 첨부 (선택 · 이미지 파일 1개 · 최대 5MB)</label>
+      <input type="file" id="sImageFile" accept="image/*" onchange="onStudentImageChange(event)">
+      <div class="file-hint">JPG, PNG, WEBP 등 이미지 파일 1개만 첨부할 수 있으며 용량은 5MB 이하여야 합니다.</div>
+      <div class="file-preview-box" id="filePreviewBox">
+        <img id="filePreviewImg" class="file-preview-img" alt="첨부 이미지 미리보기">
+        <div class="file-preview-bar">
+          <span id="filePreviewName"></span>
+          <button type="button" class="btn-clear-file" onclick="clearSelectedImage()">제거</button>
+        </div>
+      </div>
     </div>
     <button class="btn-submit" id="submitBtn" onclick="submitStudentCard()">제출하기</button>
   </div>
@@ -393,6 +465,9 @@
   let forceNewCardMode = false;
   let contentManuallyEdited = false;
 
+  // 선택된 이미지 데이터 (1개, 5MB 이하)
+  let selectedImageData = null; // { name, mimeType, base64, dataUrl }
+
   window.onload = function() {
     if (IS_STUDENT_MODE) {
       document.getElementById('studentView').style.display = 'block';
@@ -407,6 +482,60 @@
       setInterval(() => { if (!draggedCardId && !isEditing) loadCards(true); }, 7000);
     }
   };
+
+  /* --- 학생 화면 이미지 첨부(1개, 5MB 이하, 이미지만) --- */
+  function onStudentImageChange(event) {
+    const fileInput = event.target;
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      clearSelectedImage(false);
+      return;
+    }
+    if (!String(file.type || '').startsWith('image/')) {
+      alert('이미지 파일만 첨부할 수 있습니다.');
+      fileInput.value = '';
+      clearSelectedImage(false);
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      alert('이미지 용량은 5MB 이하만 가능합니다.');
+      fileInput.value = '';
+      clearSelectedImage(false);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const dataUrl = String(e.target.result || '');
+      const commaIdx = dataUrl.indexOf(',');
+      const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
+      selectedImageData = {
+        name: file.name,
+        mimeType: file.type,
+        base64: base64,
+        dataUrl: dataUrl
+      };
+      const mbStr = (file.size / (1024 * 1024)).toFixed(2);
+      document.getElementById('filePreviewImg').src = dataUrl;
+      document.getElementById('filePreviewName').textContent = `${file.name} (${mbStr}MB)`;
+      document.getElementById('filePreviewBox').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearSelectedImage(resetInput = true) {
+    selectedImageData = null;
+    if (resetInput) {
+      const input = document.getElementById('sImageFile');
+      if (input) input.value = '';
+    }
+    const box = document.getElementById('filePreviewBox');
+    const img = document.getElementById('filePreviewImg');
+    const nameEl = document.getElementById('filePreviewName');
+    if (img) img.src = '';
+    if (nameEl) nameEl.textContent = '';
+    if (box) box.style.display = 'none';
+  }
 
   /* --- 학생 화면 이름/상황 선택 및 직접 입력 로직 --- */
   function getStudentGroupValue() {
@@ -468,6 +597,7 @@
     studentEditingCardId = null;
     contentManuallyEdited = false;
     document.getElementById('sContent').value = '';
+    clearSelectedImage(true);
     updateCharCounter();
     hideDraftBanner();
     refreshStudentSubmitButton();
@@ -551,7 +681,7 @@
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'match-chip' + (String(m.id) === String(activeId) ? ' active' : '');
-      chip.textContent = `${m.group}·${m.mbti} (${m.time || '이전글 #' + (idx + 1)})`;
+      chip.textContent = `${m.group}·${m.mbti} (${formatShortTime(m.time) || '이전글 #' + (idx + 1)})`;
       chip.onclick = () => selectStudentCardById(m.id, true);
       chipsEl.appendChild(chip);
     });
@@ -593,8 +723,12 @@
 
     const title = document.getElementById('sTitle').value.trim();
     const content = document.getElementById('sContent').value.trim();
-    if (!title && !content) return alert('주제나 상세 내용을 입력해주세요.');
-    if (content.length > MAX_CONTENT_LENGTH) return alert('상세 내용은 1,000자 이내로 작성해주세요.');
+    if (!title && !content && !selectedImageData) {
+      return alert('주제, 상세 내용 또는 이미지를 입력해주세요.');
+    }
+    if (content.length > MAX_CONTENT_LENGTH) {
+      return alert('상세 내용은 1,000자 이내로 작성해주세요.');
+    }
 
     const mbti = document.getElementById('sMbti').value;
     const finalTitle = title || '제목 없음';
@@ -604,32 +738,31 @@
     btn.innerText = studentEditingCardId ? '수정 저장 중...' : '등록 중...';
 
     try {
-      if (studentEditingCardId) {
-        const res = await apiRequest({
-          action: 'update',
-          id: studentEditingCardId,
-          group: group,
-          mbti: mbti,
-          title: finalTitle,
-          content: content
-        });
-        if (!res.success) throw new Error(res.message || '수정 저장 실패');
-        document.getElementById('doneTitle').textContent = '✅ 기존 내용이 수정 저장되었습니다!';
-      } else {
-        const res = await apiRequest({
-          action: 'add',
-          group: group,
-          author: group,
-          mbti: mbti,
-          title: finalTitle,
-          content: content
-        });
-        if (!res.success) throw new Error(res.message || '등록 실패');
-        document.getElementById('doneTitle').textContent = '✅ 등록이 완료되었습니다!';
+      const payload = {
+        action: studentEditingCardId ? 'update' : 'add',
+        id: studentEditingCardId || '',
+        group: group,
+        author: group,
+        mbti: mbti,
+        title: finalTitle,
+        content: content
+      };
+
+      if (selectedImageData) {
+        payload.imageBase64 = selectedImageData.base64;
+        payload.imageMimeType = selectedImageData.mimeType;
+        payload.imageName = selectedImageData.name;
       }
 
+      const res = await apiPostRequest(payload);
+      if (!res.success) throw new Error(res.message || '저장 실패');
+
+      document.getElementById('doneTitle').textContent = studentEditingCardId
+        ? '✅ 기존 내용이 수정 저장되었습니다!'
+        : '✅ 등록이 완료되었습니다!';
       document.getElementById('formArea').style.display = 'none';
       document.getElementById('doneArea').style.display = 'block';
+      clearSelectedImage(true);
       await fetchLatestCardsAndLookup(true);
     } catch (err) {
       alert('저장 중 오류가 발생했습니다: ' + err.message);
@@ -645,6 +778,7 @@
     contentManuallyEdited = false;
     document.getElementById('sTitle').value = '';
     document.getElementById('sContent').value = '';
+    clearSelectedImage(true);
     updateCharCounter();
     hideDraftBanner();
     refreshStudentSubmitButton();
@@ -788,9 +922,19 @@
       const listEl = col.querySelector('.card-list');
       groupCards.forEach(card => {
         const badgeClass = getTraitBadgeClass(card.mbti);
-        const cGroup = String(card.group || '').trim();
-        const extraTag = (cGroup && cGroup !== slotName)
-          ? `<span style="font-size:12px; font-weight:bold; color:#475569;">[${escapeHtml(cGroup)}]</span>`
+        const cGroup = String(card.group || card.author || '').trim();
+        const nameLabel = (cGroup && cGroup !== slotName)
+          ? `<span class="card-author-tag">[${escapeHtml(cGroup)}]</span>`
+          : (card.author && String(card.author).trim() !== slotName
+              ? `<span class="card-author-tag">[${escapeHtml(card.author)}]</span>`
+              : '');
+
+        const imgHtml = card.imageUrl
+          ? `<div class="card-img-wrap">
+               <a href="${escapeHtml(card.imageUrl)}" target="_blank" rel="noopener noreferrer">
+                 <img src="${escapeHtml(card.imageUrl)}" alt="첨부 이미지" class="card-img" onerror="this.style.display='none'">
+               </a>
+             </div>`
           : '';
 
         const el = document.createElement('div');
@@ -802,12 +946,13 @@
         el.innerHTML = `
           <div class="card-top">
             <span class="mbti-badge ${badgeClass}">${escapeHtml(card.mbti)}</span>
-            ${extraTag}
+            ${nameLabel}
           </div>
-          <div class="card-title">${escapeHtml(card.title)}</div>
+          <div class="card-title">제목 : ${escapeHtml(card.title)}</div>
           <div class="card-body">${escapeHtml(card.content)}</div>
+          ${imgHtml}
           <div class="card-foot">
-            <span>${escapeHtml(card.time)}</span>
+            <span class="card-time">${escapeHtml(formatShortTime(card.time))}</span>
             <div class="card-actions">
               <button class="edit-btn" onclick="openEditModal('${escapeHtml(card.id)}')">수정</button>
               <span style="color:#cbd5e1;">|</span>
