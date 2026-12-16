@@ -117,7 +117,9 @@
     margin-top: 10px; padding-top: 6px; border-top: 1px solid #f1f5f9;
     display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8;
   }
-  .del-btn { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 11px; }
+  .card-actions { display: flex; gap: 8px; align-items: center; }
+  .edit-btn { background: none; border: none; color: #2563eb; cursor: pointer; font-size: 12px; font-weight: bold; padding: 0; }
+  .del-btn { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px; padding: 0; }
 
   /* 학생용 단일 등록 화면 (?mode=student) */
   .student-wrap {
@@ -145,21 +147,33 @@
   .done-box { display: none; text-align: center; padding: 30px 10px; }
   .done-box h3 { color: #16a34a; font-size: 22px; margin-bottom: 8px; }
 
-  /* QR 팝업 모달 */
+  /* 공통 모달 (QR & 선생님 수정 모달) */
   .modal {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-    justify-content: center; align-items: center; z-index: 50;
+    justify-content: center; align-items: center; z-index: 50; padding: 16px;
   }
   .modal-card {
-    background: #fff; padding: 28px; border-radius: 16px; text-align: center; max-width: 360px;
+    background: #fff; padding: 24px; border-radius: 16px; text-align: center;
+    width: 100%; max-width: 360px;
   }
   .modal-card img { width: 240px; height: 240px; margin: 12px 0; }
+  .edit-modal-card {
+    background: #fff; padding: 24px; border-radius: 16px; text-align: left;
+    width: 100%; max-width: 520px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+  .edit-modal-card h3 { margin: 0 0 16px; font-size: 18px; color: #0f172a; }
+  .edit-row { display: flex; gap: 10px; }
+  .edit-row .field { flex: 1; }
+  .edit-modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .edit-modal-btns button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .btn-cancel { background: #e2e8f0; color: #334155; }
+  .btn-save { background: #2563eb; color: #fff; }
+  .btn-save:disabled { background: #94a3b8; }
 </style>
 </head>
 <body>
 
 <script>
-  // ▼ 여기에 구글 시트 Apps Script 웹 앱 URL(/exec)을 붙여넣으세요 ▼
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz75Pi3DAbGf5xGHzRzAbigdZRWjkCPfMyir9GQYsiMCVTU3XPu3H3TpYhy9-YMCCDe/exec';
 
   const ALL_GROUPS = ['A조', 'B조', 'C조', 'D조'];
@@ -267,12 +281,44 @@
   </div>
 </div>
 
+<!-- 선생님용 카드 수정 모달 -->
+<div class="modal" id="editModal" onclick="closeEditModal()">
+  <div class="edit-modal-card" onclick="event.stopPropagation()">
+    <h3>✏️ 카드 내용 수정</h3>
+    <input type="hidden" id="editCardId">
+    <div class="edit-row">
+      <div class="field">
+        <label>조 변경</label>
+        <select id="editGroup"></select>
+      </div>
+      <div class="field">
+        <label>MBTI 지표</label>
+        <select id="editMbti"></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>주제</label>
+      <input type="text" id="editTitle" placeholder="주제를 입력하세요">
+    </div>
+    <div class="field">
+      <label>상세 내용 (최대 1,000자)</label>
+      <textarea id="editContent" maxlength="1000" oninput="updateEditCharCounter()"></textarea>
+      <div class="char-counter" id="editCharCounter">0 / 1,000자</div>
+    </div>
+    <div class="edit-modal-btns">
+      <button type="button" class="btn-cancel" onclick="closeEditModal()">취소</button>
+      <button type="button" class="btn-save" id="saveEditBtn" onclick="saveEditedCard()">저장하기</button>
+    </div>
+  </div>
+</div>
+
 <script>
   let allCards = [];
   let activeGroups = loadSavedGroups();
   let focusGroup = 'ALL';
   let currentTraitFilter = 'ALL';
   let draggedCardId = null;
+  let isEditing = false;
 
   window.onload = function() {
     if (IS_STUDENT_MODE) {
@@ -281,13 +327,21 @@
       updateCharCounter();
     } else {
       document.getElementById('teacherView').style.display = 'block';
+      initEditSelects();
       renderAllBars();
       loadCards();
-      setInterval(() => { if (!draggedCardId) loadCards(true); }, 7000);
+      setInterval(() => { if (!draggedCardId && !isEditing) loadCards(true); }, 7000);
     }
   };
 
   /* --- 선생님 로직 --- */
+  function initEditSelects() {
+    const gSel = document.getElementById('editGroup');
+    ALL_GROUPS.forEach(g => gSel.innerHTML += `<option value="${g}">${g}</option>`);
+    const mSel = document.getElementById('editMbti');
+    MBTI_TRAITS.forEach(t => mSel.innerHTML += `<option value="${t}">${t}</option>`);
+  }
+
   function renderAllBars() {
     renderGroupSelectorBar();
     renderFocusFilterBar();
@@ -417,7 +471,11 @@
           <div class="card-body">${escapeHtml(card.content)}</div>
           <div class="card-foot">
             <span>${escapeHtml(card.time)}</span>
-            <button class="del-btn" onclick="removeCard('${escapeHtml(card.id)}')">삭제</button>
+            <div class="card-actions">
+              <button class="edit-btn" onclick="openEditModal('${escapeHtml(card.id)}')">수정</button>
+              <span style="color:#cbd5e1;">|</span>
+              <button class="del-btn" onclick="removeCard('${escapeHtml(card.id)}')">삭제</button>
+            </div>
           </div>
         `;
         listEl.appendChild(el);
@@ -427,6 +485,83 @@
     });
   }
 
+  /* --- 수정 모달 열기 / 저장 --- */
+  function openEditModal(id) {
+    const card = allCards.find(c => String(c.id) === String(id));
+    if (!card) return;
+    isEditing = true;
+    document.getElementById('editCardId').value = card.id;
+    document.getElementById('editGroup').value = ALL_GROUPS.includes(card.group) ? card.group : 'A조';
+    document.getElementById('editMbti').value = MBTI_TRAITS.includes(String(card.mbti).toUpperCase())
+      ? String(card.mbti).toUpperCase()
+      : 'E';
+    document.getElementById('editTitle').value = card.title || '';
+    document.getElementById('editContent').value = card.content || '';
+    updateEditCharCounter();
+    document.getElementById('editModal').style.display = 'flex';
+  }
+
+  function closeEditModal() {
+    isEditing = false;
+    document.getElementById('editModal').style.display = 'none';
+  }
+
+  function updateEditCharCounter() {
+    const len = document.getElementById('editContent').value.length;
+    const el = document.getElementById('editCharCounter');
+    el.textContent = `${len.toLocaleString()} / 1,000자`;
+    el.className = 'char-counter';
+    if (len >= MAX_CONTENT_LENGTH) el.classList.add('limit');
+    else if (len >= 850) el.classList.add('warn');
+  }
+
+  async function saveEditedCard() {
+    const id = document.getElementById('editCardId').value;
+    const group = document.getElementById('editGroup').value;
+    const mbti = document.getElementById('editMbti').value;
+    const title = document.getElementById('editTitle').value.trim() || '제목 없음';
+    const content = document.getElementById('editContent').value.trim();
+
+    if (content.length > MAX_CONTENT_LENGTH) {
+      return alert('상세 내용은 1,000자 이내로 작성해주세요.');
+    }
+
+    const btn = document.getElementById('saveEditBtn');
+    btn.disabled = true;
+    btn.innerText = '저장 중...';
+    document.getElementById('syncStatus').innerText = '수정 저장 중...';
+
+    try {
+      const res = await apiRequest({
+        action: 'update',
+        id: id,
+        group: group,
+        mbti: mbti,
+        title: title,
+        content: content
+      });
+      if (!res.success) throw new Error(res.message || '수정 저장 실패');
+
+      const target = allCards.find(c => String(c.id) === String(id));
+      if (target) {
+        target.group = group;
+        target.mbti = mbti;
+        target.title = title;
+        target.content = content;
+      }
+      closeEditModal();
+      renderBoard();
+      document.getElementById('syncStatus').innerText = '수정 저장 완료';
+    } catch (err) {
+      document.getElementById('syncStatus').innerText = '저장 실패';
+      alert('저장 중 오류가 발생했습니다: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = '저장하기';
+    }
+  }
+
+  /* --- 드래그 이동 / 삭제 / 초기화 / QR --- */
   function onDragOver(e) {
     e.preventDefault();
     const list = e.currentTarget;
