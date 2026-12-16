@@ -3,94 +3,89 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>마음:시나브로 Live Board</title>
+<title>마음시나브로 Live Board (강사화면)</title>
 <style>
   * { box-sizing: border-box; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
-  body { margin: 0; background: #f1f5f9; color: #1e293b; }
+  body { margin: 0; background: #ffffff; color: #0f172a; font-size: 15px; }
 
   /* 강사용 상단 바 */
   header {
-    background: #0f172a; color: #fff; padding: 14px 20px;
+    background: #0f172a; color: #ffffff; padding: 14px 20px;
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
     position: sticky; top: 0; z-index: 20;
   }
-  header h1 { margin: 0; font-size: 18px; }
+  header h1 { margin: 0; font-size: 19px; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .btn {
-    padding: 7px 12px; border: none; border-radius: 6px; font-size: 13px;
+    padding: 7px 12px; border: none; border-radius: 6px; font-size: 14px;
     font-weight: bold; cursor: pointer;
   }
   .btn-qr { background: #38bdf8; color: #0f172a; }
-  .btn-refresh { background: #334155; color: #fff; }
-  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-refresh { background: #334155; color: #ffffff; }
+  .btn-danger { background: #ef4444; color: #ffffff; }
 
-  /* 필터 바(활성 조 선택 + 단일 포커스 + MBTI 지표) */
+  /* 필터 바(활성 조 선택 + 단일 포커스) */
   .filter-bar {
-    background: #fff; padding: 10px 20px; border-bottom: 1px solid #e2e8f0;
+    background: #ffffff; padding: 10px 20px; border-bottom: 1px solid #cbd5e1;
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center;
   }
   .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .group-label { font-size: 13px; font-weight: bold; color: #334155; margin-right: 2px; }
+  .group-label { font-size: 14px; font-weight: bold; color: #1e293b; margin-right: 2px; }
   .active-check {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
-    background: #f8fafc; font-size: 13px; font-weight: bold; cursor: pointer; user-select: none;
+    padding: 5px 10px; border: 1px solid #94a3b8; border-radius: 8px;
+    background: #ffffff; font-size: 14px; font-weight: bold; cursor: pointer; user-select: none;
   }
   .active-check input { cursor: pointer; margin: 0; }
   .filter-btn {
-    padding: 5px 11px; border: 1px solid #cbd5e1; background: #f8fafc;
-    border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer;
+    padding: 5px 11px; border: 1px solid #94a3b8; background: #ffffff;
+    border-radius: 20px; font-size: 13px; font-weight: bold; cursor: pointer; color: #0f172a;
   }
-  .filter-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-  .trait-btn {
-    padding: 5px 9px; border: 1px solid #cbd5e1; background: #fff;
-    border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer;
-  }
-  .trait-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .filter-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
 
-  /* 칼럼형 패들렛 보드 */
+  /* 칼럼형 보드 */
   .board {
     display: flex; gap: 16px; padding: 20px; overflow-x: auto;
-    align-items: flex-start; min-height: calc(100vh - 135px);
+    align-items: flex-start; min-height: calc(100vh - 135px); background: #ffffff;
   }
   .column {
     border-radius: 12px; min-width: 280px; flex: 1; padding: 12px;
-    display: flex; flex-direction: column; gap: 10px; border: 1px solid rgba(15, 23, 42, 0.08);
+    display: flex; flex-direction: column; gap: 10px; border: 2px solid #cbd5e1;
   }
   .column.single-focus { max-width: 760px; margin: 0 auto; }
 
-  /* 조별 칼럼 테마 */
-  .col-A조 { background: #eff6ff; }
-  .col-A조 .col-header { background: #dbeafe; color: #1e3a8a; }
-  .col-A조 .card { border-left-color: #2563eb; }
+  /* 조별 칼럼 & 카드 시인성 강화 테마 */
+  .col-A조 { background: #dbeafe; border-color: #2563eb; }
+  .col-A조 .col-header { background: #1d4ed8; color: #ffffff; }
+  .col-A조 .card { background: #ffffff; border: 1px solid #93c5fd; border-left: 6px solid #1d4ed8; }
 
-  .col-B조 { background: #ecfdf5; }
-  .col-B조 .col-header { background: #d1fae5; color: #065f46; }
-  .col-B조 .card { border-left-color: #059669; }
+  .col-B조 { background: #d1fae5; border-color: #059669; }
+  .col-B조 .col-header { background: #047857; color: #ffffff; }
+  .col-B조 .card { background: #ffffff; border: 1px solid #6ee7b7; border-left: 6px solid #047857; }
 
-  .col-C조 { background: #fffbeb; }
-  .col-C조 .col-header { background: #fef3c7; color: #92400e; }
-  .col-C조 .card { border-left-color: #d97706; }
+  .col-C조 { background: #fef3c7; border-color: #d97706; }
+  .col-C조 .col-header { background: #b45309; color: #ffffff; }
+  .col-C조 .card { background: #ffffff; border: 1px solid #fcd34d; border-left: 6px solid #b45309; }
 
-  .col-D조 { background: #fdf2f8; }
-  .col-D조 .col-header { background: #fce7f3; color: #9d174d; }
-  .col-D조 .card { border-left-color: #db2777; }
+  .col-D조 { background: #fce7f3; border-color: #db2777; }
+  .col-D조 .col-header { background: #be185d; color: #ffffff; }
+  .col-D조 .card { background: #ffffff; border: 1px solid #f9a8d4; border-left: 6px solid #be185d; }
 
   .col-header {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 10px; border-radius: 8px; font-weight: bold; font-size: 16px;
+    padding: 8px 12px; border-radius: 8px; font-weight: bold; font-size: 17px;
   }
   .col-count {
-    background: rgba(255,255,255,0.85); padding: 2px 8px; border-radius: 12px;
-    font-size: 12px; color: #334155;
+    background: #ffffff; padding: 2px 9px; border-radius: 12px;
+    font-size: 13px; color: #0f172a; font-weight: bold;
   }
   .card-list { min-height: 120px; display: flex; flex-direction: column; gap: 10px; }
 
   /* 카드 디자인 */
   .card {
-    background: #fff; border-radius: 10px; padding: 14px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.06); cursor: grab;
-    border-left: 5px solid #2563eb; transition: transform 0.1s;
+    background: #ffffff; border-radius: 10px; padding: 14px;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12); cursor: grab;
+    border-left: 6px solid #2563eb; transition: transform 0.1s;
   }
   .card:active { cursor: grabbing; opacity: 0.7; }
   .card-top {
@@ -99,101 +94,102 @@
 
   /* MBTI 개별 지표별 배지 색상 */
   .mbti-badge {
-    font-weight: bold; padding: 3px 10px; border-radius: 6px; font-size: 13px;
+    font-weight: bold; padding: 3px 10px; border-radius: 6px; font-size: 14px;
   }
-  .badge-E { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-  .badge-I { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
-  .badge-S { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-  .badge-N { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
-  .badge-T { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
-  .badge-F { background: #fce7f3; color: #9d174d; border: 1px solid #fbcfe8; }
-  .badge-J { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
-  .badge-P { background: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
-  .badge-etc { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+  .badge-E { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+  .badge-I { background: #e0e7ff; color: #3730a3; border: 1px solid #818cf8; }
+  .badge-S { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+  .badge-N { background: #f3e8ff; color: #6b21a8; border: 1px solid #c084fc; }
+  .badge-T { background: #dbeafe; color: #1e40af; border: 1px solid #60a5fa; }
+  .badge-F { background: #fce7f3; color: #9d174d; border: 1px solid #f472b6; }
+  .badge-J { background: #dcfce7; color: #166534; border: 1px solid #4ade80; }
+  .badge-P { background: #ffedd5; color: #9a3412; border: 1px solid #fb923c; }
+  .badge-etc { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
 
-  .card-title { font-weight: bold; font-size: 15px; margin-bottom: 6px; color: #0f172a; }
-  .card-body { font-size: 14px; line-height: 1.55; white-space: pre-wrap; color: #334155; }
+  .card-title { font-weight: bold; font-size: 16px; margin-bottom: 6px; color: #0f172a; }
+  .card-body { font-size: 15px; line-height: 1.55; white-space: pre-wrap; color: #1e293b; }
   .card-foot {
-    margin-top: 10px; padding-top: 6px; border-top: 1px solid #f1f5f9;
-    display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8;
+    margin-top: 10px; padding-top: 6px; border-top: 1px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #64748b;
   }
   .card-actions { display: flex; gap: 8px; align-items: center; }
-  .edit-btn { background: none; border: none; color: #2563eb; cursor: pointer; font-size: 12px; font-weight: bold; padding: 0; }
-  .del-btn { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px; padding: 0; }
+  .edit-btn { background: none; border: none; color: #1d4ed8; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; }
+  .del-btn { background: none; border: none; color: #dc2626; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; }
 
   /* 학생용 단일 등록 화면 (?mode=student) */
   .student-wrap {
-    max-width: 500px; margin: 24px auto; padding: 24px; background: #fff;
-    border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    max-width: 500px; margin: 24px auto; padding: 24px; background: #ffffff;
+    border: 1px solid #cbd5e1; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
   }
-  .student-wrap h2 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
-  .student-wrap p.sub { margin: 0 0 16px; font-size: 14px; color: #64748b; }
+  .student-wrap h2 { margin: 0 0 6px; font-size: 23px; color: #0f172a; }
+  .student-wrap p.sub { margin: 0 0 16px; font-size: 15px; color: #475569; }
   .draft-banner {
-    display: none; background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a;
-    border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 13px; line-height: 1.45;
+    display: none; background: #eff6ff; border: 1px solid #60a5fa; color: #1e3a8a;
+    border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 14px; line-height: 1.45;
   }
   .draft-banner-top {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
     font-weight: bold; margin-bottom: 6px;
   }
   .btn-new-draft {
-    background: #fff; color: #1e3a8a; border: 1px solid #93c5fd;
-    border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: bold; cursor: pointer;
+    background: #ffffff; color: #1e3a8a; border: 1px solid #60a5fa;
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: bold; cursor: pointer;
   }
   .match-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .match-chip {
-    background: #fff; border: 1px solid #bfdbfe; color: #1d4ed8;
-    border-radius: 999px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+    background: #ffffff; border: 1px solid #93c5fd; color: #1d4ed8;
+    border-radius: 999px; padding: 3px 9px; font-size: 12px; cursor: pointer;
   }
-  .match-chip.active { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: bold; }
+  .match-chip.active { background: #2563eb; color: #ffffff; border-color: #2563eb; font-weight: bold; }
 
   .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #334155; }
+  .field label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 6px; color: #1e293b; }
   .title-row { display: flex; gap: 8px; }
   .title-row input { flex: 1; }
   .btn-lookup {
-    padding: 0 12px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
-    border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; white-space: nowrap;
+    padding: 0 12px; border: 1px solid #94a3b8; background: #f8fafc; color: #0f172a;
+    border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap;
   }
   .field select, .field input, .field textarea {
-    width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px;
+    width: 100%; padding: 11px 12px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 16px;
+    background: #ffffff; color: #0f172a;
   }
   .field textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
   .char-counter {
-    text-align: right; font-size: 12px; color: #64748b; margin-top: 5px; font-weight: bold;
+    text-align: right; font-size: 13px; color: #475569; margin-top: 5px; font-weight: bold;
   }
   .char-counter.warn { color: #d97706; }
   .char-counter.limit { color: #dc2626; }
   .btn-submit {
-    width: 100%; padding: 14px; background: #2563eb; color: #fff; border: none;
-    border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
+    width: 100%; padding: 14px; background: #2563eb; color: #ffffff; border: none;
+    border-radius: 10px; font-size: 17px; font-weight: bold; cursor: pointer;
   }
   .btn-submit.editing-mode { background: #059669; }
   .btn-submit:disabled { background: #94a3b8; }
   .done-box { display: none; text-align: center; padding: 30px 10px; }
-  .done-box h3 { color: #16a34a; font-size: 22px; margin-bottom: 8px; }
+  .done-box h3 { color: #16a34a; font-size: 23px; margin-bottom: 8px; }
 
-  /* 공통 모달 (QR & 선생님 수정 모달) */
+  /* 공통 모달 (QR & 강사 수정 모달) */
   .modal {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
     justify-content: center; align-items: center; z-index: 50; padding: 16px;
   }
   .modal-card {
-    background: #fff; padding: 24px; border-radius: 16px; text-align: center;
+    background: #ffffff; padding: 24px; border-radius: 16px; text-align: center;
     width: 100%; max-width: 360px;
   }
   .modal-card img { width: 240px; height: 240px; margin: 12px 0; }
   .edit-modal-card {
-    background: #fff; padding: 24px; border-radius: 16px; text-align: left;
+    background: #ffffff; padding: 24px; border-radius: 16px; text-align: left;
     width: 100%; max-width: 520px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
   }
-  .edit-modal-card h3 { margin: 0 0 16px; font-size: 18px; color: #0f172a; }
+  .edit-modal-card h3 { margin: 0 0 16px; font-size: 19px; color: #0f172a; }
   .edit-row { display: flex; gap: 10px; }
   .edit-row .field { flex: 1; }
   .edit-modal-btns { display: flex; gap: 10px; margin-top: 16px; }
-  .edit-modal-btns button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
-  .btn-cancel { background: #e2e8f0; color: #334155; }
-  .btn-save { background: #2563eb; color: #fff; }
+  .edit-modal-btns button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+  .btn-cancel { background: #e2e8f0; color: #1e293b; }
+  .btn-save { background: #2563eb; color: #ffffff; }
   .btn-save:disabled { background: #94a3b8; }
 </style>
 </head>
@@ -242,12 +238,12 @@
   }
 </script>
 
-<!-- ================= 선생님 전체 보드 화면 (기본 메인) ================= -->
+<!-- ================= 강사 전체 보드 화면 (기본 메인) ================= -->
 <div id="teacherView" style="display:none;">
   <header>
-    <h1>📋 MBTI 조별 라이브 보드 (선생님 화면)</h1>
+    <h1>마음시나브로 Live Board (강사화면)</h1>
     <div class="toolbar">
-      <span id="syncStatus" style="font-size:12px; color:#94a3b8;">동기화됨</span>
+      <span id="syncStatus" style="font-size:13px; color:#cbd5e1;">동기화됨</span>
       <button class="btn btn-qr" onclick="openQrModal()">📱 학생 QR코드 띄우기</button>
       <button class="btn btn-refresh" onclick="loadCards()">🔄 새로고침</button>
       <button class="btn btn-danger" onclick="clearBoard()">🗑️ 전체 초기화</button>
@@ -257,7 +253,6 @@
   <div class="filter-bar">
     <div class="filter-group" id="groupSelectorBar"></div>
     <div class="filter-group" id="focusFilterBar"></div>
-    <div class="filter-group" id="traitFilterBar"></div>
   </div>
   <div class="board" id="board"></div>
 </div>
@@ -303,7 +298,7 @@
 
   <div id="doneArea" class="done-box">
     <h3 id="doneTitle">✅ 등록이 완료되었습니다!</h3>
-    <p style="color:#475569; margin-bottom:20px;">선생님 화면에 카드가 반영되었습니다.</p>
+    <p style="color:#475569; margin-bottom:20px; font-size:15px;">강사 화면에 카드가 반영되었습니다.</p>
     <button class="btn-submit" style="background:#334155;" onclick="resetStudentForm()">하나 더 작성하기</button>
   </div>
 </div>
@@ -311,15 +306,15 @@
 <!-- QR코드 모달 -->
 <div class="modal" id="qrModal" onclick="this.style.display='none'">
   <div class="modal-card" onclick="event.stopPropagation()">
-    <h3 style="margin:0;">📱 학생 등록용 QR코드</h3>
-    <p style="font-size:13px; color:#64748b; margin:6px 0 0;">스마트폰 카메라로 스캔해 등록하세요</p>
+    <h3 style="margin:0; font-size:19px;">📱 학생 등록용 QR코드</h3>
+    <p style="font-size:14px; color:#475569; margin:6px 0 0;">스마트폰 카메라로 스캔해 등록하세요</p>
     <img id="qrImg" alt="학생 접속 QR코드">
-    <div style="font-size:11px; color:#64748b; word-break:break-all; margin-bottom:14px;" id="qrUrlText"></div>
+    <div style="font-size:12px; color:#475569; word-break:break-all; margin-bottom:14px;" id="qrUrlText"></div>
     <button class="btn btn-refresh" style="width:100%; padding:10px;" onclick="document.getElementById('qrModal').style.display='none'">닫기</button>
   </div>
 </div>
 
-<!-- 선생님용 카드 수정 모달 -->
+<!-- 강사용 카드 수정 모달 -->
 <div class="modal" id="editModal" onclick="closeEditModal()">
   <div class="edit-modal-card" onclick="event.stopPropagation()">
     <h3>✏️ 카드 내용 수정</h3>
@@ -354,11 +349,9 @@
   let allCards = [];
   let activeGroups = loadSavedGroups();
   let focusGroup = 'ALL';
-  let currentTraitFilter = 'ALL';
   let draggedCardId = null;
   let isEditing = false;
 
-  // 학생 화면에서 기존 카드를 수정 중인 경우 해당 카드 ID 저장
   let studentEditingCardId = null;
   let forceNewCardMode = false;
   let contentManuallyEdited = false;
@@ -451,14 +444,12 @@
 
     if (!titleVal) return [];
 
-    // 1순위: 조 + MBTI + 제목 정확히 일치
     let matches = allCards.filter(c =>
       c.group === groupVal &&
       String(c.mbti || '').toUpperCase() === mbtiVal &&
       String(c.title || '').trim() === titleVal
     );
 
-    // 2순위: 같은 조 + 제목 정확히 일치 (MBTI 지표를 바꿔 다시 들어온 경우 대비)
     if (matches.length === 0) {
       matches = allCards.filter(c =>
         c.group === groupVal &&
@@ -466,7 +457,6 @@
       );
     }
 
-    // 3순위: 제목이 완전히 일치하는 카드
     if (matches.length === 0) {
       matches = allCards.filter(c => String(c.title || '').trim() === titleVal);
     }
@@ -591,7 +581,7 @@
     document.getElementById('formArea').style.display = 'block';
   }
 
-  /* --- 선생님 로직 --- */
+  /* --- 강사 로직 --- */
   function initEditSelects() {
     const gSel = document.getElementById('editGroup');
     ALL_GROUPS.forEach(g => gSel.innerHTML += `<option value="${g}">${g}</option>`);
@@ -602,7 +592,6 @@
   function renderAllBars() {
     renderGroupSelectorBar();
     renderFocusFilterBar();
-    renderTraitFilterBar();
   }
 
   function renderGroupSelectorBar() {
@@ -647,24 +636,9 @@
     bar.innerHTML = html;
   }
 
-  function renderTraitFilterBar() {
-    const bar = document.getElementById('traitFilterBar');
-    let html = `<button class="trait-btn ${currentTraitFilter==='ALL'?'active':''}" onclick="setTraitFilter('ALL')">전체 지표</button>`;
-    MBTI_TRAITS.forEach(t => {
-      html += `<button class="trait-btn ${currentTraitFilter===t?'active':''}" onclick="setTraitFilter('${t}')">${t}</button>`;
-    });
-    bar.innerHTML = html;
-  }
-
   function setFocusGroup(f) {
     focusGroup = f;
     renderFocusFilterBar();
-    renderBoard();
-  }
-
-  function setTraitFilter(t) {
-    currentTraitFilter = t;
-    renderTraitFilterBar();
     renderBoard();
   }
 
@@ -692,11 +666,7 @@
     const targetGroups = focusGroup === 'ALL' ? activeGroups : [focusGroup];
 
     targetGroups.forEach(group => {
-      const groupCards = allCards.filter(c => {
-        const matchGroup = c.group === group;
-        const matchTrait = currentTraitFilter === 'ALL' || String(c.mbti).toUpperCase() === currentTraitFilter;
-        return matchGroup && matchTrait;
-      });
+      const groupCards = allCards.filter(c => c.group === group);
 
       const col = document.createElement('div');
       col.className = `column col-${group}` + (focusGroup !== 'ALL' ? ' single-focus' : '');
@@ -742,7 +712,7 @@
     });
   }
 
-  /* --- 선생님 수정 모달 --- */
+  /* --- 강사 수정 모달 --- */
   function openEditModal(id) {
     const card = allCards.find(c => String(c.id) === String(id));
     if (!card) return;
